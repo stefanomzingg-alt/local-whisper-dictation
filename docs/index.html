@@ -4,102 +4,238 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Oratype is a private work memory, captured by voice, for Apple Silicon Macs.">
-    <title>Oratype for macOS</title>
+    <title>Oratype | Private work memory for macOS</title>
     <link rel="stylesheet" href="styles.css">
   </head>
   <body>
-    <main>
-      <section class="hero" aria-labelledby="hero-title">
-        <img class="hero-visual" src="assets/dictation-control-demo.png" alt="Sanitized Oratype Dashboard showing local dictation analytics">
-        <div class="hero-shade"></div>
-        <nav class="top-nav" aria-label="Primary navigation">
-          <a class="brand" href="#top"><span class="brand-mark">~</span> Oratype</a>
-          <div class="nav-links">
-            <a href="#privacy">Privacy</a>
-            <a href="https://github.com/stefanomzingg-alt/local-whisper-dictation">Source</a>
-          </div>
-        </nav>
-        <div class="hero-copy" id="top">
-          <p class="eyebrow">Private work memory for Apple Silicon Macs</p>
-          <h1 id="hero-title">Oratype</h1>
-          <p class="lede">Capture work by voice, retain dictated prompts and context, and see where your time went without sending audio to a transcription API.</p>
-          <div class="actions">
-            <a class="button primary" href="https://github.com/stefanomzingg-alt/local-whisper-dictation/releases/tag/v0.1.0">View v0.1.0 release</a>
-            <a class="button secondary" href="https://github.com/stefanomzingg-alt/local-whisper-dictation">View source</a>
-          </div>
-        </div>
-        <div class="hero-facts" aria-label="Product facts">
-          <span>MLX Whisper</span><span>On-device audio</span><span>MIT licensed</span>
-        </div>
-      </section>
-
-      <section class="section workflow" aria-labelledby="workflow-title">
-        <div class="section-heading">
-          <p class="eyebrow">The workflow</p>
-          <h2 id="workflow-title">A private record of the work behind the output.</h2>
-        </div>
-        <div class="steps">
-          <article>
-            <span class="step-index">01</span>
-            <h3>Start from anywhere</h3>
-            <p>Use Fn or Right Option. Hold to speak, keep holding to lock, or choose simple tap-to-dictate.</p>
-          </article>
-          <article>
-            <span class="step-index">02</span>
-            <h3>Transcribe locally</h3>
-            <p>The warm local MLX Whisper service turns recorded speech into text on the Mac.</p>
-          </article>
-          <article>
-            <span class="step-index">03</span>
-            <h3>Keep the context</h3>
-            <p>The transcript returns to the focused app. Oratype connects it to local activity, project context, delivery, and history.</p>
-          </article>
-        </div>
-      </section>
-
-      <section class="section dashboard" aria-labelledby="dashboard-title">
-        <div class="dashboard-copy">
-          <p class="eyebrow">Oratype Dashboard</p>
-          <h2 id="dashboard-title">A private work memory, not just a dictation log.</h2>
-          <p>Review voice capture, dictated prompts, active work, project context, and the time behind them. The dashboard is built for reconstructing a workday, not watching a blinking waveform.</p>
-          <ul>
-            <li>Dictated prompts, history, and context stay on the Mac and can be cleared locally.</li>
-            <li>Test the microphone-to-Whisper path without leaving the dashboard.</li>
-            <li>Detailed app activity tracking is opt-in, not the default.</li>
-          </ul>
-        </div>
-        <a class="dashboard-shot" href="demo.html" aria-label="Open the sanitized interactive dashboard demo">
-          <img src="assets/dictation-control-demo.png" alt="Sanitized Oratype Dashboard overview">
-          <span>Open sanitized demo</span>
+    <div class="site-shell">
+      <aside class="site-rail" aria-label="Site navigation">
+        <a class="rail-brand" href="#overview" aria-label="Oratype overview">
+          <img src="assets/dictation-control-mark.png" alt="">
+          <span>
+            <strong>Oratype</strong>
+            <small>Private work memory</small>
+          </span>
         </a>
-      </section>
 
-      <section class="section privacy" id="privacy" aria-labelledby="privacy-title">
-        <div>
-          <p class="eyebrow">Privacy by design</p>
-          <h2 id="privacy-title">The default route is local.</h2>
-        </div>
-        <div class="privacy-grid">
-          <p><strong>Audio:</strong> recorded and transcribed through a localhost MLX Whisper service.</p>
-          <p><strong>History:</strong> stored under the user’s Application Support folder for review or deletion.</p>
-          <p><strong>Analysis:</strong> optional activity labels run through a separate local MLX service and never send audio or activity metadata to a cloud API.</p>
-        </div>
-      </section>
+        <nav class="rail-nav">
+          <a class="is-current" href="#overview">Overview</a>
+          <a href="#record">Work record</a>
+          <a href="#capture">Voice capture</a>
+          <a href="#privacy">Privacy</a>
+          <a href="#install">Install</a>
+        </nav>
 
-      <section class="section install" aria-labelledby="install-title">
-        <div>
-          <p class="eyebrow">Open source</p>
-          <h2 id="install-title">Clone. Install. Grant only the permissions you need.</h2>
+        <div class="rail-footer">
+          <span class="status-dot" aria-hidden="true"></span>
+          <div>
+            <strong>On-device first</strong>
+            <p>Audio and history remain on the Mac.</p>
+          </div>
         </div>
-        <pre><code>git clone https://github.com/stefanomzingg-alt/local-whisper-dictation.git
+      </aside>
+
+      <main>
+        <header class="mobile-header">
+          <a class="rail-brand" href="#overview" aria-label="Oratype overview">
+            <img src="assets/dictation-control-mark.png" alt="">
+            <span><strong>Oratype</strong><small>Private work memory</small></span>
+          </a>
+          <a class="text-link" href="https://github.com/stefanomzingg-alt/local-whisper-dictation">Source</a>
+        </header>
+
+        <section class="hero" id="overview" aria-labelledby="hero-title">
+          <img class="hero-visual" src="assets/dictation-control-demo.png" alt="Sanitized Oratype dashboard showing local work memory analytics">
+          <div class="hero-scrim"></div>
+          <div class="hero-content">
+            <div class="hero-meta">
+              <span>Private work memory</span>
+              <span>Apple Silicon</span>
+              <span>Local-first</span>
+            </div>
+            <div class="hero-copy">
+              <p class="eyebrow">Your work, retained with its context</p>
+              <h1 id="hero-title">Oratype</h1>
+              <p class="lede">Capture work by voice. Keep dictated prompts, active context, and a readable account of where the day went.</p>
+              <div class="actions">
+                <a class="button primary" href="demo.html">Explore the dashboard</a>
+                <a class="button secondary" href="https://github.com/stefanomzingg-alt/local-whisper-dictation">View source</a>
+              </div>
+            </div>
+            <dl class="hero-signals" aria-label="Product capabilities">
+              <div><dt>Capture</dt><dd>Voice into the focused app</dd></div>
+              <div><dt>Remember</dt><dd>History, delivery, and context</dd></div>
+              <div><dt>Review</dt><dd>Time, patterns, and workstreams</dd></div>
+            </dl>
+          </div>
+        </section>
+
+        <section class="section overview-section" aria-labelledby="overview-title">
+          <div class="section-inner overview-grid">
+            <div>
+              <p class="eyebrow">What it is</p>
+              <h2 id="overview-title">The part of a workday that usually disappears.</h2>
+            </div>
+            <div class="overview-copy">
+              <p>Oratype is not a keylogger and it is not a generic transcription app. It keeps the material you intentionally dictate, then connects it to the local work record around it.</p>
+              <dl class="signal-list">
+                <div><dt>Voice</dt><dd>Fast local dictation with automatic paste when macOS permissions allow it.</dd></div>
+                <div><dt>Record</dt><dd>A timeline of dictated work, delivery outcomes, and optional local activity context.</dd></div>
+                <div><dt>Recall</dt><dd>An archive you can search, review, copy, clear, and use to understand your workday.</dd></div>
+              </dl>
+            </div>
+          </div>
+        </section>
+
+        <section class="section record-section" id="record" aria-labelledby="record-title">
+          <div class="section-inner">
+            <div class="section-heading wide-heading">
+              <div>
+                <p class="eyebrow">The work record</p>
+                <h2 id="record-title">One local record. Three useful views.</h2>
+              </div>
+              <p>Use the view that answers the question in front of you, without turning a day of work into a surveillance feed.</p>
+            </div>
+
+            <div class="record-tabs" data-tabs>
+              <div class="tab-list" role="tablist" aria-label="Work record views">
+                <button type="button" id="timeline-tab" role="tab" aria-selected="true" aria-controls="timeline-panel" tabindex="0" data-tab-target="timeline-panel">Timeline</button>
+                <button type="button" id="archive-tab" role="tab" aria-selected="false" aria-controls="archive-panel" tabindex="-1" data-tab-target="archive-panel">Archive</button>
+                <button type="button" id="insights-tab" role="tab" aria-selected="false" aria-controls="insights-panel" tabindex="-1" data-tab-target="insights-panel">Insights</button>
+              </div>
+
+              <article class="tab-panel" id="timeline-panel" role="tabpanel" aria-labelledby="timeline-tab">
+                <div class="panel-intro">
+                  <span class="panel-index">01</span>
+                  <div><h3>Reconstruct the day without guessing.</h3><p>Each entry ties the dictated text to its time, destination, delivery outcome, and available local context.</p></div>
+                </div>
+                <ol class="timeline-list">
+                  <li><time>09:42</time><div><strong>ChatGPT</strong><p>Dictated a product note and pasted it directly.</p></div><span class="event-state good">Pasted</span></li>
+                  <li><time>10:18</time><div><strong>Browser research</strong><p>Optional activity context identifies the active work block.</p></div><span class="event-state neutral">Observed</span></li>
+                  <li><time>11:06</time><div><strong>Project review</strong><p>Review the combined activity and dictated context in one place.</p></div><span class="event-state warm">Reviewed</span></li>
+                </ol>
+              </article>
+
+              <article class="tab-panel" id="archive-panel" role="tabpanel" aria-labelledby="archive-tab" hidden>
+                <div class="panel-intro">
+                  <span class="panel-index">02</span>
+                  <div><h3>Keep the words you chose to capture.</h3><p>The archive holds full dictated text, where it was sent, how it was delivered, and when it happened.</p></div>
+                </div>
+                <div class="archive-sample">
+                  <div><span>11:06</span><p>Keep the release plan concise and link the technical work to the job-search priority.</p><button type="button" data-copy="Keep the release plan concise and link the technical work to the job-search priority." aria-label="Copy sample transcript">Copy</button></div>
+                  <div><span>10:18</span><p>Compare the project activity against the time invested before writing the daily review.</p><button type="button" data-copy="Compare the project activity against the time invested before writing the daily review." aria-label="Copy sample transcript">Copy</button></div>
+                  <div><span>09:42</span><p>Capture the product decision with enough context to revisit it later.</p><button type="button" data-copy="Capture the product decision with enough context to revisit it later." aria-label="Copy sample transcript">Copy</button></div>
+                </div>
+              </article>
+
+              <article class="tab-panel" id="insights-panel" role="tabpanel" aria-labelledby="insights-tab" hidden>
+                <div class="panel-intro">
+                  <span class="panel-index">03</span>
+                  <div><h3>See the pattern, not just the raw event list.</h3><p>Compare voice capture, time distribution, active apps, and delivery reliability across a day, week, month, or year.</p></div>
+                </div>
+                <dl class="insight-grid">
+                  <div><dt>Speech time</dt><dd>02m 36s</dd><small>Recorded audio</small></div>
+                  <div><dt>Dictated words</dt><dd>340</dd><small>Across five entries</small></div>
+                  <div><dt>Direct delivery</dt><dd>5 of 5</dd><small>Paste reliability</small></div>
+                  <div><dt>Active context</dt><dd>Opt-in</dd><small>Never implicit</small></div>
+                </dl>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section class="section capture-section" id="capture" aria-labelledby="capture-title">
+          <div class="section-inner capture-grid">
+            <div class="capture-title">
+              <p class="eyebrow">Voice capture</p>
+              <h2 id="capture-title">Fast enough to replace a thought you would have typed.</h2>
+              <p>Hold a global key to speak, keep holding to lock, or use a simple tap-to-dictate mode. The state indicator makes the recording lifecycle visible without demanding attention.</p>
+            </div>
+            <ol class="capture-flow">
+              <li><span>01</span><div><strong>Speak</strong><p>Start from any focused app with the chosen hotkey.</p></div></li>
+              <li><span>02</span><div><strong>Transcribe</strong><p>MLX Whisper runs locally on the Mac after the audio segment ends.</p></div></li>
+              <li><span>03</span><div><strong>Deliver</strong><p>Paste into the original app or keep a clipboard fallback if delivery is unavailable.</p></div></li>
+            </ol>
+          </div>
+        </section>
+
+        <section class="section privacy-section" id="privacy" aria-labelledby="privacy-title">
+          <div class="section-inner privacy-grid">
+            <div>
+              <p class="eyebrow">Privacy boundary</p>
+              <h2 id="privacy-title">A useful record should be bounded.</h2>
+              <p>The default route stays on-device. Detailed activity context is optional, visible, and intended to be reviewed by the person using the Mac.</p>
+            </div>
+            <dl class="boundary-list">
+              <div><dt>By default</dt><dd>Recorded audio, dictated text, delivery outcome, and local history.</dd></div>
+              <div><dt>With opt-in</dt><dd>Active app, window title where macOS exposes it, work blocks, and local activity labels.</dd></div>
+              <div><dt>Never captured</dt><dd>Keystrokes, clipboard contents, screenshots, passwords, or URL query strings.</dd></div>
+            </dl>
+          </div>
+        </section>
+
+        <section class="section install-section" id="install" aria-labelledby="install-title">
+          <div class="section-inner install-grid">
+            <div>
+              <p class="eyebrow">Open source</p>
+              <h2 id="install-title">Run it on your own Mac.</h2>
+              <p>Oratype is source-first, unsigned for local use, and MIT licensed. Grant only the system permissions required for the features you enable.</p>
+              <a class="text-link strong-link" href="https://github.com/stefanomzingg-alt/local-whisper-dictation">Read the project documentation</a>
+            </div>
+            <pre><code>git clone https://github.com/stefanomzingg-alt/local-whisper-dictation.git
 cd local-whisper-dictation
 ./install.sh</code></pre>
-      </section>
-    </main>
-    <footer>
-      <span>Oratype</span>
-      <a href="https://github.com/stefanomzingg-alt/local-whisper-dictation/blob/main/LICENSE">MIT License</a>
-      <a href="https://github.com/stefanomzingg-alt/local-whisper-dictation/blob/main/PRIVACY.md">Privacy</a>
-    </footer>
+          </div>
+        </section>
+
+        <footer>
+          <span>Oratype</span>
+          <span>Private work memory, captured by voice.</span>
+          <a href="https://github.com/stefanomzingg-alt/local-whisper-dictation/blob/main/LICENSE">MIT License</a>
+          <a href="https://github.com/stefanomzingg-alt/local-whisper-dictation/blob/main/PRIVACY.md">Privacy</a>
+        </footer>
+      </main>
+    </div>
+
+    <script>
+      document.querySelectorAll('[data-tabs]').forEach((tabs) => {
+        const buttons = Array.from(tabs.querySelectorAll('[role="tab"]'));
+        const activate = (button) => {
+          buttons.forEach((item) => {
+            const selected = item === button;
+            item.setAttribute('aria-selected', selected);
+            item.tabIndex = selected ? 0 : -1;
+            document.getElementById(item.dataset.tabTarget).hidden = !selected;
+          });
+        };
+        buttons.forEach((button, index) => {
+          button.addEventListener('click', () => activate(button));
+          button.addEventListener('keydown', (event) => {
+            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+            event.preventDefault();
+            const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
+            buttons[next].focus();
+            activate(buttons[next]);
+          });
+        });
+      });
+      document.querySelectorAll('[data-copy]').forEach((button) => {
+        button.addEventListener('click', async () => {
+          const text = button.dataset.copy;
+          try {
+            await navigator.clipboard.writeText(text);
+          } catch {
+            const fallback = document.createElement('textarea');
+            fallback.value = text;
+            document.body.appendChild(fallback);
+            fallback.select();
+            document.execCommand('copy');
+            fallback.remove();
+          }
+          button.textContent = 'Copied';
+          window.setTimeout(() => { button.textContent = 'Copy'; }, 1300);
+        });
+      });
+    </script>
   </body>
 </html>
