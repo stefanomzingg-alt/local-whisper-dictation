@@ -1,0 +1,6 @@
+# Apple Silicon local transcription.
+mlx-whisper==0.4.3
+
+# Optional local activity summaries. The main dictation service does not load
+# this model unless the optional activity-analysis launch agent is installed.
+mlx-lm==0.31.3

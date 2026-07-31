@@ -1,0 +1,26 @@
+# Build and Python artifacts
+.build/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Local user data and operating-system files
+.DS_Store
+.env
+.env.*
+*.log
+*.app/
+
+# This public repository is intentionally scoped to local dictation and its
+# dashboard. The personal Worklog and iPhone prototype stay local.
+Worklog.swift
+WorklogInfo.plist
+Worklog.requirements
+WorklogPhone/
+worklog_evidence_collector.py
+worklog_local_llm_server.py
+com.sz.worklog-evidence-collector.plist
+com.sz.worklog-local-mlx.plist
+com.sz.whisper-dictation-server.plist
+com.sz.whisper-dictation.plist
+disabled/
