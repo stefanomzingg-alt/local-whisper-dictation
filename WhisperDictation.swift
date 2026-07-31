@@ -1420,7 +1420,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func openDashboard() {
         let dashboardURL = Bundle.main.bundleURL
             .deletingLastPathComponent()
-            .appendingPathComponent("Dictation Control.app", isDirectory: true)
+            .appendingPathComponent("Oratype Dashboard.app", isDirectory: true)
         NSWorkspace.shared.openApplication(at: dashboardURL, configuration: NSWorkspace.OpenConfiguration()) { _, error in
             if let error {
                 diagnostic("Could not open dashboard: \(error.localizedDescription)")

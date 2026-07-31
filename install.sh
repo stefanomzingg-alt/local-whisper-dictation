@@ -51,5 +51,5 @@ else
   /bin/launchctl bootout "$USER_DOMAIN/com.localwhisperdictation.activity-analysis" 2>/dev/null || true
 fi
 
-/usr/bin/open -a "$APPLICATIONS_DIR/WhisperDictation.app"
-echo "Installed Local Whisper Dictation in $APPLICATIONS_DIR"
+/usr/bin/open -a "$APPLICATIONS_DIR/Oratype.app"
+echo "Installed Oratype in $APPLICATIONS_DIR"

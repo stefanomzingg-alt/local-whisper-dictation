@@ -5,7 +5,7 @@
   <key>CFBundleDevelopmentRegion</key>
   <string>en</string>
   <key>CFBundleDisplayName</key>
-  <string>Whisper Dictation</string>
+  <string>Oratype</string>
   <key>CFBundleExecutable</key>
   <string>WhisperDictation</string>
   <key>CFBundleIdentifier</key>
@@ -13,16 +13,16 @@
   <key>CFBundleInfoDictionaryVersion</key>
   <string>6.0</string>
   <key>CFBundleName</key>
-  <string>Whisper Dictation</string>
+  <string>Oratype</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>
-  <string>1.1</string>
+  <string>1.2</string>
   <key>CFBundleVersion</key>
-  <string>1</string>
+  <string>2</string>
   <key>LSUIElement</key>
   <true/>
   <key>NSMicrophoneUsageDescription</key>
-  <string>Local Dictation records audio on this Mac for on-device Whisper transcription.</string>
+  <string>Oratype records audio on this Mac for local transcription.</string>
 </dict>
 </plist>

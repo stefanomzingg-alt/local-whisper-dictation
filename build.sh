@@ -4,8 +4,8 @@ set -euo pipefail
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUILD_DIR="${BUILD_DIR:-$PROJECT_DIR/.build}"
 APPLICATIONS_DIR="${APPLICATIONS_DIR:-$HOME/Applications}"
-APP_DIR="$APPLICATIONS_DIR/WhisperDictation.app"
-DASHBOARD_APP_DIR="$APPLICATIONS_DIR/Dictation Control.app"
+APP_DIR="$APPLICATIONS_DIR/Oratype.app"
+DASHBOARD_APP_DIR="$APPLICATIONS_DIR/Oratype Dashboard.app"
 
 mkdir -p "$BUILD_DIR" "$APP_DIR/Contents/MacOS"
 /usr/bin/swiftc \

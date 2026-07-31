@@ -13,4 +13,4 @@ for label in \
 done
 
 echo "Launch agents removed. Apps and local data were left in place."
-echo "Remove '$APPLICATIONS_DIR/WhisperDictation.app', '$APPLICATIONS_DIR/Dictation Control.app', and ~/Library/Application Support/WhisperDictation manually if you no longer need them."
+echo "Remove '$APPLICATIONS_DIR/Oratype.app', '$APPLICATIONS_DIR/Oratype Dashboard.app', and ~/Library/Application Support/WhisperDictation manually if you no longer need them."

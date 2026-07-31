@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Optional local MLX activity-analysis service for Whisper Dictation.
+"""Optional local MLX activity-analysis service for Oratype.
 
 This runs only on localhost and loads its language model separately from the
 live transcription service, so speech capture remains responsive.

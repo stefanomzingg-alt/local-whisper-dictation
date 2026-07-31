@@ -2,8 +2,8 @@
 
 ## Local by default
 
-Dictation audio is recorded on the Mac, sent only to the local Whisper service
-at `127.0.0.1`, and transcribed with MLX. The application stores its history,
+Oratype records dictation audio on the Mac, sends it only to the local Whisper
+service at `127.0.0.1`, and transcribes it with MLX. The application stores its history,
 settings, diagnostics, and analytics under
 `~/Library/Application Support/WhisperDictation`.
 

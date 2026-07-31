@@ -228,7 +228,7 @@ def main() -> None:
     server = DictationServer((HOST, PORT), RequestHandler)
     server.model_ready = True
     append_diagnostic("info", "whisper-service", "service_ready", f"Local Whisper service ready with {MODEL}.")
-    print(f"Whisper dictation service ready on http://{HOST}:{PORT}", flush=True)
+    print(f"Oratype local transcription service ready on http://{HOST}:{PORT}", flush=True)
     server.serve_forever()
 
 

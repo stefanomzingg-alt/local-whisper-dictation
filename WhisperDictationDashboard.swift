@@ -1120,7 +1120,7 @@ private final class DictationTestController: NSObject, ObservableObject {
             }
             return
         case .denied, .restricted:
-            state = .failed("Allow Microphone for Dictation Control in System Settings, then try again.")
+            state = .failed("Allow Microphone for Oratype in System Settings, then try again.")
             return
         @unknown default:
             state = .failed("Microphone availability could not be determined.")
@@ -1209,7 +1209,7 @@ private struct DictationControlApp: App {
     @StateObject private var store = AnalyticsStore()
 
     var body: some Scene {
-        WindowGroup("Dictation Control") {
+        WindowGroup("Oratype") {
             DashboardView()
                 .environmentObject(store)
                 .frame(minWidth: 1180, minHeight: 760)
@@ -1369,7 +1369,7 @@ private struct DashboardView: View {
             HStack(spacing: 10) {
                 AppBrandMark(size: 30)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("Dictation Control")
+                    Text("Oratype")
                         .font(.system(size: 13, weight: .semibold))
                     Text("Private on this Mac")
                         .font(.system(size: 11))
@@ -2127,7 +2127,7 @@ private struct DashboardView: View {
 
                 Divider()
 
-                Label("Stored only in your local Dictation Control data folder", systemImage: "lock.fill")
+                Label("Stored only in your local Oratype data folder", systemImage: "lock.fill")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.green)
             }
@@ -2991,7 +2991,7 @@ private struct RecentDictationRow: View {
                 bundleIdentifier: entry.startedInDashboard
                     ? DictationHistoryEntry.dashboardBundleIdentifier
                     : entry.destinationBundleIdentifier,
-                applicationName: entry.startedInDashboard ? "Dictation Control" : entry.destinationApplicationName,
+                applicationName: entry.startedInDashboard ? "Oratype" : entry.destinationApplicationName,
                 fallbackSymbol: entry.delivery == "pasted" ? "checkmark" : "doc.on.clipboard",
                 tint: deliveryTint
             )
@@ -3004,7 +3004,7 @@ private struct RecentDictationRow: View {
                     ActivityChip(text: deliveryLabel, tint: deliveryTint)
                 }
                 if entry.startedInDashboard {
-                    Text("Started from Dictation Control")
+                    Text("Started from Oratype")
                         .font(.system(size: 10))
                         .foregroundStyle(.secondary)
                 }
@@ -3107,7 +3107,7 @@ private struct TranscriptHistoryRow: View {
                 bundleIdentifier: entry.startedInDashboard
                     ? DictationHistoryEntry.dashboardBundleIdentifier
                     : entry.destinationBundleIdentifier,
-                applicationName: entry.startedInDashboard ? "Dictation Control" : entry.destinationApplicationName,
+                applicationName: entry.startedInDashboard ? "Oratype" : entry.destinationApplicationName,
                 fallbackSymbol: deliveryIcon,
                 tint: deliveryColor
             )
@@ -3156,7 +3156,7 @@ private struct TranscriptHistoryRow: View {
 
     private var destinationLabel: String {
         if entry.startedInDashboard {
-            return "No destination detected; started from Dictation Control."
+            return "No destination detected; started from Oratype."
         }
         let source = entry.targetApplicationName ?? "No destination detected"
         switch entry.delivery {

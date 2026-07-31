@@ -1,9 +1,9 @@
-# Local Whisper Dictation for macOS
+# Oratype for macOS
 
-A menu-bar dictation app for Apple Silicon Macs. Press a global hotkey, speak,
-and it transcribes locally with Whisper through MLX before pasting into the app
-that had focus. Dictation Control is the companion dashboard for local history,
-delivery outcomes, latency, and diagnostics.
+Oratype is a menu-bar dictation app for Apple Silicon Macs. Press a global
+hotkey, speak, and it transcribes locally with Whisper through MLX before
+pasting into the app that had focus. Oratype Dashboard is the companion view
+for local history, delivery outcomes, latency, and diagnostics.
 
 This is a source-first project. It builds unsigned local `.app` bundles for
 personal use; it is not notarized or distributed through the Mac App Store.
@@ -14,7 +14,7 @@ See the [sanitized product preview](https://stefanomzingg-alt.github.io/local-wh
 It uses representative sample data only; it does not include a user's live
 dictation history or activity records.
 
-![Sanitized Dictation Control demo](docs/assets/dictation-control-demo.png)
+![Sanitized Oratype Dashboard demo](docs/assets/dictation-control-demo.png)
 
 ## What it does
 
@@ -25,7 +25,7 @@ dictation history or activity records.
 - Automatic paste with a clipboard fallback when accessibility permission or
   focus is unavailable.
 - An on-screen state indicator for listening, locked, transcribing, and errors.
-- Dictation Control dashboard with local history, latency, delivery outcomes,
+- Oratype Dashboard with local history, latency, delivery outcomes,
   a microphone-to-Whisper test, and diagnostics.
 - Optional local activity summaries using a separate MLX language model.
 
@@ -82,7 +82,7 @@ The default is hold-to-lock:
 2. Release to transcribe, or keep holding for 1.5 seconds to lock listening.
 3. When locked, tap the same key once to finish and paste.
 
-Dictation Control lets you switch to tap-to-dictate, where the first tap starts
+Oratype Dashboard lets you switch to tap-to-dictate, where the first tap starts
 and locks listening and the second tap sends it.
 
 ## Data and privacy
@@ -97,7 +97,7 @@ Local data lives in:
 ~/Library/Application Support/WhisperDictation
 ```
 
-Use Dictation Control to reveal the folder or clear its local records. The
+Use Oratype Dashboard to reveal the folder or clear its local records. The
 source repository deliberately excludes all local recordings, history, model
 cache, API keys, and operational logs.
 

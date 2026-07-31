@@ -9,6 +9,6 @@ audio, stored history, or local activity analysis.
 
 ## Scope
 
-The project is designed for a single macOS user. It binds local services to
+Oratype is designed for a single macOS user. It binds local services to
 `127.0.0.1`, stores user data under `~/Library/Application Support/WhisperDictation`,
 and does not require a cloud API key.

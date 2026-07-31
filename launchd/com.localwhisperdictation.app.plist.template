@@ -7,7 +7,7 @@
   <key>ProgramArguments</key>
   <array>
     <string>/usr/bin/open</string>
-    <string>__APPLICATIONS_DIR__/WhisperDictation.app</string>
+    <string>__APPLICATIONS_DIR__/Oratype.app</string>
   </array>
   <key>ProcessType</key>
   <string>Interactive</string>
