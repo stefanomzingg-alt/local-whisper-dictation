@@ -8,6 +8,14 @@ delivery outcomes, latency, and diagnostics.
 This is a source-first project. It builds unsigned local `.app` bundles for
 personal use; it is not notarized or distributed through the Mac App Store.
 
+## Project page
+
+See the [sanitized product preview](https://stefanomzingg-alt.github.io/local-whisper-dictation/).
+It uses representative sample data only; it does not include a user's live
+dictation history or activity records.
+
+![Sanitized Dictation Control demo](docs/assets/dictation-control-demo.png)
+
 ## What it does
 
 - Local audio capture and MLX Whisper transcription using

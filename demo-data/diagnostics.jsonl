@@ -1,0 +1,2 @@
+{"timestamp":"2026-07-31T14:55:00Z","severity":"info","source":"whisper-service","code":"service_ready","message":"Local Whisper service ready."}
+{"timestamp":"2026-07-31T14:54:00Z","severity":"info","source":"dictation-controller","code":"controller_started","message":"The menu-bar dictation controller started."}

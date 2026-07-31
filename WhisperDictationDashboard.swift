@@ -265,7 +265,7 @@ private struct DictationSettings: Codable {
     init(
         automaticPasteEnabled: Bool = true,
         activationMode: DictationActivationMode = .holdToLock,
-        detailedActivityCaptureEnabled: Bool = true
+        detailedActivityCaptureEnabled: Bool = false
     ) {
         self.automaticPasteEnabled = automaticPasteEnabled
         self.activationMode = activationMode
@@ -282,7 +282,7 @@ private struct DictationSettings: Codable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         automaticPasteEnabled = try container.decodeIfPresent(Bool.self, forKey: .automaticPasteEnabled) ?? true
         activationMode = try container.decodeIfPresent(DictationActivationMode.self, forKey: .activationMode) ?? .holdToLock
-        detailedActivityCaptureEnabled = try container.decodeIfPresent(Bool.self, forKey: .detailedActivityCaptureEnabled) ?? true
+        detailedActivityCaptureEnabled = try container.decodeIfPresent(Bool.self, forKey: .detailedActivityCaptureEnabled) ?? false
     }
 
     func encode(to encoder: Encoder) throws {
@@ -320,7 +320,7 @@ private final class AnalyticsStore: ObservableObject {
     @Published private(set) var workNotes: [WorkNote] = []
     @Published private(set) var automaticPasteEnabled = true
     @Published private(set) var activationMode: DictationActivationMode = .holdToLock
-    @Published private(set) var detailedActivityCaptureEnabled = true
+    @Published private(set) var detailedActivityCaptureEnabled = false
     @Published private(set) var lastLoadedAt = Date()
     @Published private(set) var serviceHealth: LocalServiceHealth = .checking
     @Published private(set) var serviceHealthCheckedAt: Date?
@@ -337,21 +337,11 @@ private final class AnalyticsStore: ObservableObject {
     }()
 
     var analyticsURL: URL? {
-        guard let support = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
-            return nil
-        }
-        return support
-            .appendingPathComponent("WhisperDictation", isDirectory: true)
-            .appendingPathComponent("analytics.jsonl")
+        supportURL?.appendingPathComponent("analytics.jsonl")
     }
 
     var historyURL: URL? {
-        guard let support = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
-            return nil
-        }
-        return support
-            .appendingPathComponent("WhisperDictation", isDirectory: true)
-            .appendingPathComponent("history.jsonl")
+        supportURL?.appendingPathComponent("history.jsonl")
     }
 
     var activityURL: URL? {
@@ -795,6 +785,10 @@ private final class AnalyticsStore: ObservableObject {
     }
 
     private var supportURL: URL? {
+        if let override = ProcessInfo.processInfo.environment["DICTATION_CONTROL_DATA_DIR"],
+           !override.isEmpty {
+            return URL(fileURLWithPath: override, isDirectory: true)
+        }
         guard let support = fileManager.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
             return nil
         }

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Local Whisper Dictation for Apple Silicon Macs.">
+    <title>Local Whisper Dictation for macOS</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <main>
+      <section class="hero" aria-labelledby="hero-title">
+        <img class="hero-visual" src="assets/dictation-control-demo.png" alt="Sanitized Dictation Control dashboard showing local dictation analytics">
+        <div class="hero-shade"></div>
+        <nav class="top-nav" aria-label="Primary navigation">
+          <a class="brand" href="#top"><span class="brand-mark">~</span> Local Whisper Dictation</a>
+          <div class="nav-links">
+            <a href="#privacy">Privacy</a>
+            <a href="https://github.com/stefanomzingg-alt/local-whisper-dictation">Source</a>
+          </div>
+        </nav>
+        <div class="hero-copy" id="top">
+          <p class="eyebrow">For Apple Silicon Macs</p>
+          <h1 id="hero-title">Local Whisper Dictation</h1>
+          <p class="lede">Speak, paste, and understand your workflow without sending audio to a transcription API.</p>
+          <div class="actions">
+            <a class="button primary" href="https://github.com/stefanomzingg-alt/local-whisper-dictation/releases/tag/v0.1.0">Download v0.1.0</a>
+            <a class="button secondary" href="https://github.com/stefanomzingg-alt/local-whisper-dictation">View source</a>
+          </div>
+        </div>
+        <div class="hero-facts" aria-label="Product facts">
+          <span>MLX Whisper</span><span>On-device audio</span><span>MIT licensed</span>
+        </div>
+      </section>
+
+      <section class="section workflow" aria-labelledby="workflow-title">
+        <div class="section-heading">
+          <p class="eyebrow">The workflow</p>
+          <h2 id="workflow-title">A quiet interface around a fast action.</h2>
+        </div>
+        <div class="steps">
+          <article>
+            <span class="step-index">01</span>
+            <h3>Start from anywhere</h3>
+            <p>Use Fn or Right Option. Hold to speak, keep holding to lock, or choose simple tap-to-dictate.</p>
+          </article>
+          <article>
+            <span class="step-index">02</span>
+            <h3>Transcribe locally</h3>
+            <p>The warm local MLX Whisper service turns recorded speech into text on the Mac.</p>
+          </article>
+          <article>
+            <span class="step-index">03</span>
+            <h3>Paste with context</h3>
+            <p>The transcript returns to the focused app. Dictation Control records delivery, latency, and local history.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="section dashboard" aria-labelledby="dashboard-title">
+        <div class="dashboard-copy">
+          <p class="eyebrow">Dictation Control</p>
+          <h2 id="dashboard-title">Useful evidence, not vanity metrics.</h2>
+          <p>See speech time, words, estimated typing time saved, paste reliability, and local diagnostics. The dashboard is built for reviewing a workday, not for watching a blinking waveform.</p>
+          <ul>
+            <li>History stays on the Mac and can be cleared locally.</li>
+            <li>Test the microphone-to-Whisper path without leaving the dashboard.</li>
+            <li>Detailed app activity tracking is opt-in, not the default.</li>
+          </ul>
+        </div>
+        <a class="dashboard-shot" href="demo.html" aria-label="Open the sanitized interactive dashboard demo">
+          <img src="assets/dictation-control-demo.png" alt="Sanitized Dictation Control overview">
+          <span>Open sanitized demo</span>
+        </a>
+      </section>
+
+      <section class="section privacy" id="privacy" aria-labelledby="privacy-title">
+        <div>
+          <p class="eyebrow">Privacy by design</p>
+          <h2 id="privacy-title">The default route is local.</h2>
+        </div>
+        <div class="privacy-grid">
+          <p><strong>Audio:</strong> recorded and transcribed through a localhost MLX Whisper service.</p>
+          <p><strong>History:</strong> stored under the user’s Application Support folder for review or deletion.</p>
+          <p><strong>Cloud:</strong> NVIDIA analysis is optional, requires the user’s own Keychain key, and never sends audio.</p>
+        </div>
+      </section>
+
+      <section class="section install" aria-labelledby="install-title">
+        <div>
+          <p class="eyebrow">Open source</p>
+          <h2 id="install-title">Clone. Install. Grant only the permissions you need.</h2>
+        </div>
+        <pre><code>git clone https://github.com/stefanomzingg-alt/local-whisper-dictation.git
+cd local-whisper-dictation
+./install.sh</code></pre>
+      </section>
+    </main>
+    <footer>
+      <span>Local Whisper Dictation</span>
+      <a href="https://github.com/stefanomzingg-alt/local-whisper-dictation/blob/main/LICENSE">MIT License</a>
+      <a href="https://github.com/stefanomzingg-alt/local-whisper-dictation/blob/main/PRIVACY.md">Privacy</a>
+    </footer>
+  </body>
+</html>
