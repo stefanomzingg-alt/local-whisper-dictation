@@ -1371,7 +1371,7 @@ private struct DashboardView: View {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Oratype")
                         .font(.system(size: 13, weight: .semibold))
-                    Text("Private on this Mac")
+                    Text("Voice-powered work memory")
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                 }

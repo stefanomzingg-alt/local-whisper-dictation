@@ -1,9 +1,10 @@
 # Oratype for macOS
 
-Oratype is a menu-bar dictation app for Apple Silicon Macs. Press a global
-hotkey, speak, and it transcribes locally with Whisper through MLX before
-pasting into the app that had focus. Oratype Dashboard is the companion view
-for local history, delivery outcomes, latency, and diagnostics.
+Oratype is a private work memory for Apple Silicon Macs, captured by voice.
+Press a global hotkey, speak, and it transcribes locally with Whisper through
+MLX before pasting into the app that had focus. Oratype Dashboard connects
+those dictations with local work history, project context, delivery outcomes,
+latency, and personal analysis.
 
 This is a source-first project. It builds unsigned local `.app` bundles for
 personal use; it is not notarized or distributed through the Mac App Store.
@@ -25,8 +26,10 @@ dictation history or activity records.
 - Automatic paste with a clipboard fallback when accessibility permission or
   focus is unavailable.
 - An on-screen state indicator for listening, locked, transcribing, and errors.
-- Oratype Dashboard with local history, latency, delivery outcomes,
-  a microphone-to-Whisper test, and diagnostics.
+- A local timeline that connects voice capture, dictated prompts, app activity,
+  project context, delivery outcomes, and diagnostics.
+- Oratype Dashboard with local history, latency, delivery outcomes, a
+  microphone-to-Whisper test, and personal analysis.
 - Optional local activity summaries using a separate MLX language model.
 
 ## Requirements
