@@ -26,7 +26,7 @@ mkdir -p "$BUILD_DIR" "$APP_DIR/Contents/MacOS"
   -r "$PROJECT_DIR/WhisperDictation.requirements" \
   "$APP_DIR"
 
-mkdir -p "$DASHBOARD_APP_DIR/Contents/MacOS"
+mkdir -p "$DASHBOARD_APP_DIR/Contents/MacOS" "$DASHBOARD_APP_DIR/Contents/Resources"
 /usr/bin/swiftc \
   -parse-as-library \
   -framework AppKit \
@@ -35,6 +35,8 @@ mkdir -p "$DASHBOARD_APP_DIR/Contents/MacOS"
   -o "$BUILD_DIR/DictationControl"
 /bin/cp "$BUILD_DIR/DictationControl" "$DASHBOARD_APP_DIR/Contents/MacOS/DictationControl"
 /bin/cp "$PROJECT_DIR/DictationControlInfo.plist" "$DASHBOARD_APP_DIR/Contents/Info.plist"
+/bin/cp "$PROJECT_DIR/assets/DictationControl.icns" "$DASHBOARD_APP_DIR/Contents/Resources/DictationControl.icns"
+/bin/cp "$PROJECT_DIR/assets/DictationControlMark.png" "$DASHBOARD_APP_DIR/Contents/Resources/DictationControlMark.png"
 /usr/bin/plutil -lint "$DASHBOARD_APP_DIR/Contents/Info.plist"
 /usr/bin/codesign \
   --force \

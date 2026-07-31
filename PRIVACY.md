@@ -17,12 +17,6 @@ app stores active app names, bundle IDs, window titles, and coarse interaction
 roles locally. It never collects clipboard contents, keystrokes, screenshots,
 page contents, passwords, or URLs with query strings.
 
-## Optional cloud analysis
-
-The NVIDIA analysis option is separate from transcription. If configured, it
-sends a capped and redacted activity summary to NVIDIA's API. It does not send
-audio. Keep it disabled when all metadata must remain local.
-
 ## Permissions
 
 Microphone permission is required to record. Accessibility and Input Monitoring

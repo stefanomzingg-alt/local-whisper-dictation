@@ -310,6 +310,143 @@ private struct DailyWorkLogItem: Identifiable {
     let bundleIdentifier: String?
 }
 
+private struct DashboardTrendBucket: Identifiable {
+    let start: Date
+    let end: Date
+    let label: String
+
+    var id: Date { start }
+}
+
+private enum DashboardRange: String, CaseIterable, Identifiable {
+    case day
+    case week
+    case month
+    case year
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .day: return "Day"
+        case .week: return "Week"
+        case .month: return "Month"
+        case .year: return "Year"
+        }
+    }
+
+    var periodLabel: String {
+        switch self {
+        case .day: return "today"
+        case .week: return "this week"
+        case .month: return "this month"
+        case .year: return "this year"
+        }
+    }
+
+    func interval(through end: Date = Date(), calendar: Calendar = .current) -> DateInterval {
+        let start: Date
+        switch self {
+        case .day:
+            start = calendar.startOfDay(for: end)
+        case .week:
+            start = calendar.dateInterval(of: .weekOfYear, for: end)?.start ?? calendar.startOfDay(for: end)
+        case .month:
+            start = calendar.dateInterval(of: .month, for: end)?.start ?? calendar.startOfDay(for: end)
+        case .year:
+            start = calendar.dateInterval(of: .year, for: end)?.start ?? calendar.startOfDay(for: end)
+        }
+        return DateInterval(start: start, end: end)
+    }
+
+    func trendBuckets(through end: Date = Date(), calendar: Calendar = .current) -> [DashboardTrendBucket] {
+        let interval = interval(through: end, calendar: calendar)
+        switch self {
+        case .day:
+            let hour = calendar.component(.hour, from: end)
+            let bucketCount = max(1, hour / 3 + 1)
+            return (0..<bucketCount).compactMap { index in
+                guard let start = calendar.date(byAdding: .hour, value: index * 3, to: interval.start) else {
+                    return nil
+                }
+                let bucketEnd = min(calendar.date(byAdding: .hour, value: 3, to: start) ?? end, end)
+                return DashboardTrendBucket(start: start, end: bucketEnd, label: start.formatted(.dateTime.hour(.defaultDigits(amPM: .abbreviated))) )
+            }
+        case .week:
+            let dayCount = max(1, (calendar.dateComponents([.day], from: interval.start, to: end).day ?? 0) + 1)
+            return (0..<dayCount).compactMap { index in
+                guard let start = calendar.date(byAdding: .day, value: index, to: interval.start) else {
+                    return nil
+                }
+                let bucketEnd = min(calendar.date(byAdding: .day, value: 1, to: start) ?? end, end)
+                return DashboardTrendBucket(start: start, end: bucketEnd, label: dayLabel(start))
+            }
+        case .month:
+            let dayCount = max(1, (calendar.dateComponents([.day], from: interval.start, to: end).day ?? 0) + 1)
+            return stride(from: 0, to: dayCount, by: 5).compactMap { offset in
+                guard let start = calendar.date(byAdding: .day, value: offset, to: interval.start) else {
+                    return nil
+                }
+                let bucketEnd = min(calendar.date(byAdding: .day, value: 5, to: start) ?? end, end)
+                return DashboardTrendBucket(start: start, end: bucketEnd, label: "\(calendar.component(.day, from: start))")
+            }
+        case .year:
+            let monthCount = max(1, (calendar.dateComponents([.month], from: interval.start, to: end).month ?? 0) + 1)
+            return (0..<monthCount).compactMap { index in
+                guard let start = calendar.date(byAdding: .month, value: index, to: interval.start) else {
+                    return nil
+                }
+                let bucketEnd = min(calendar.date(byAdding: .month, value: 1, to: start) ?? end, end)
+                return DashboardTrendBucket(start: start, end: bucketEnd, label: start.formatted(.dateTime.month(.narrow)))
+            }
+        }
+    }
+}
+
+private struct DashboardPeriodSummary {
+    let range: DashboardRange
+    let events: [DictationAnalyticsEvent]
+    let history: [DictationHistoryEntry]
+    let activitySeconds: TimeInterval
+    let applicationUsage: [ApplicationUsage]
+
+    var completedEvents: [DictationAnalyticsEvent] {
+        events.filter { $0.outcome == "completed" }
+    }
+
+    var speechSeconds: TimeInterval {
+        completedEvents.reduce(0) { $0 + $1.durationSeconds }
+    }
+
+    var wordCount: Int {
+        completedEvents.reduce(0) { $0 + $1.wordCount }
+    }
+
+    var averageLatency: Double? {
+        let samples = completedEvents.compactMap(\.firstTextLatencySeconds)
+        guard !samples.isEmpty else { return nil }
+        return samples.reduce(0, +) / Double(samples.count)
+    }
+
+    var averageSpeechSeconds: TimeInterval? {
+        guard !completedEvents.isEmpty else { return nil }
+        return speechSeconds / Double(completedEvents.count)
+    }
+
+    var wordsPerMinute: Int? {
+        guard speechSeconds > 0 else { return nil }
+        return Int((Double(wordCount) / speechSeconds * 60).rounded())
+    }
+
+    var estimatedTypingTimeSavedSeconds: TimeInterval {
+        max(0, Double(wordCount) / 40 * 60 - speechSeconds)
+    }
+
+    var directPasteCount: Int {
+        history.filter { $0.delivery == "pasted" }.count
+    }
+}
+
 @MainActor
 private final class AnalyticsStore: ObservableObject {
     @Published private(set) var events: [DictationAnalyticsEvent] = []
@@ -439,7 +576,29 @@ private final class AnalyticsStore: ObservableObject {
     }
 
     var applicationUsage: [ApplicationUsage] {
-        let eligibleEntries = history.filter { !$0.startedInDashboard && entryHasTrackedApplication($0) }
+        applicationUsage(for: history)
+    }
+
+    func periodSummary(for range: DashboardRange) -> DashboardPeriodSummary {
+        let interval = range.interval()
+        let periodEvents = events.filter { interval.contains($0.startedAt) }
+        let periodHistory = history.filter { interval.contains($0.completedAt) }
+        let activeSeconds = activity.reduce(0) { total, segment in
+            let clippedStart = max(segment.startedAt, interval.start)
+            let clippedEnd = min(segment.endedAt, interval.end)
+            return total + max(0, clippedEnd.timeIntervalSince(clippedStart))
+        }
+        return DashboardPeriodSummary(
+            range: range,
+            events: periodEvents,
+            history: periodHistory,
+            activitySeconds: activeSeconds,
+            applicationUsage: applicationUsage(for: periodHistory)
+        )
+    }
+
+    private func applicationUsage(for entries: [DictationHistoryEntry]) -> [ApplicationUsage] {
+        let eligibleEntries = entries.filter { !$0.startedInDashboard && entryHasTrackedApplication($0) }
         let counts = Dictionary(grouping: eligibleEntries) { entry in
             "\(entry.targetBundleIdentifier ?? "unknown")|\(entry.targetApplicationName ?? "Unknown app")"
         }
@@ -631,7 +790,7 @@ private final class AnalyticsStore: ObservableObject {
     func dailyBrief(for date: Date = Date()) -> String {
         let timeEntries = timesheetEntries(for: .day).sorted { $0.startedAt < $1.startedAt }
         let logItems = dailyWorkLog(for: date).sorted { $0.timestamp < $1.timestamp }
-        var lines = ["Internal work log", dateLabel(date), ""]
+        var lines = ["Logbook", dateLabel(date), ""]
 
         if timeEntries.isEmpty {
             lines.append("Active-app time: no intervals recorded yet")
@@ -666,6 +825,7 @@ private final class AnalyticsStore: ObservableObject {
         activity = readLines(from: activityURL, as: ActivitySegment.self)
             .sorted { $0.startedAt > $1.startedAt }
         diagnostics = readLines(from: diagnosticsURL, as: LocalDiagnosticEvent.self)
+            .filter { $0.code != "nvidia_request_failed" && $0.source != "nvidia-analysis" }
             .sorted { $0.timestamp > $1.timestamp }
         timeAssignments = readAssignments()
         workNotes = readWorkNotes()
@@ -1113,7 +1273,7 @@ private enum SidebarDestination: String, CaseIterable, Identifiable, Hashable {
         case .dashboard: return "Overview"
         case .activity: return "Dictation"
         case .timesheet: return "Workday"
-        case .workLog: return "Daily Brief"
+        case .workLog: return "Logbook"
         case .tips: return "Tips"
         case .history: return "Archive"
         case .settings: return "Settings"
@@ -1126,7 +1286,7 @@ private enum SidebarDestination: String, CaseIterable, Identifiable, Hashable {
         case .dashboard: return "Today's operation"
         case .activity: return "Recent capture and delivery"
         case .timesheet: return "Activity timeline and task context"
-        case .workLog: return "Private working context"
+        case .workLog: return "Notes and dictated context"
         case .tips: return "Practical operation guidance"
         case .history: return "Searchable local transcripts"
         case .settings: return "Test and local controls"
@@ -1154,6 +1314,7 @@ private struct DashboardView: View {
     @State private var historySearch = ""
     @State private var selectedHistoryApp = "All apps"
     @State private var historyDeliveryFilter: HistoryDeliveryFilter = .all
+    @State private var overviewRange: DashboardRange = .day
     @State private var timesheetRange: TimesheetRange = .day
     @State private var workNoteText = ""
     @State private var workNoteProject = ""
@@ -1206,11 +1367,7 @@ private struct DashboardView: View {
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
-                Image(systemName: "waveform")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(Color.accentColor)
-                    .frame(width: 28, height: 28)
-                    .background(Color.accentColor.opacity(0.12), in: Circle())
+                AppBrandMark(size: 30)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Dictation Control")
                         .font(.system(size: 13, weight: .semibold))
@@ -1256,7 +1413,7 @@ private struct DashboardView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(activeDestination.title)
                     .font(.system(size: 18, weight: .semibold))
-                Text(activeDestination.subtitle)
+                Text(activeDestination == .dashboard ? "\(overviewRange.periodLabel.capitalized) performance" : activeDestination.subtitle)
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
             }
@@ -1335,15 +1492,17 @@ private struct DashboardView: View {
     }
 
     private var dashboardPage: some View {
-        ScrollView {
+        let summary = store.periodSummary(for: overviewRange)
+        return ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                metrics
-                overview
+                overviewRangePicker
+                metrics(for: summary)
+                overview(for: summary)
                 HStack(alignment: .top, spacing: 20) {
-                    recentSessions
+                    recentSessions(for: summary)
                     VStack(alignment: .leading, spacing: 20) {
-                        applicationUsage
-                        dashboardSummary
+                        applicationUsage(for: summary)
+                        dashboardSummary(for: summary)
                     }
                     .frame(width: 300)
                 }
@@ -1354,13 +1513,14 @@ private struct DashboardView: View {
     }
 
     private var activityPage: some View {
-        ScrollView {
+        let summary = store.periodSummary(for: .week)
+        return ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 HStack(alignment: .top, spacing: 20) {
-                    overview.frame(maxWidth: .infinity)
-                    applicationUsage.frame(maxWidth: .infinity)
+                    overview(for: summary).frame(maxWidth: .infinity)
+                    applicationUsage(for: summary).frame(maxWidth: .infinity)
                 }
-                activityFeed(limit: 30, title: "Recent activity", subtitle: "Latest dictations, destinations, and delivery state")
+                activityFeed(entries: store.history, limit: 30, title: "Recent activity", subtitle: "Latest dictations, destinations, and delivery state")
             }
             .padding(28)
         }
@@ -1521,7 +1681,7 @@ private struct DashboardView: View {
                     HStack(spacing: 10) {
                         Image(systemName: "lock.fill")
                             .foregroundStyle(.mint)
-                        Text("Runs through \(status.provider) on this Mac. No NVIDIA key, cloud request, or API quota is used.")
+                        Text("Runs through \(status.provider) on this Mac. Timeline analysis stays local and does not call a cloud API.")
                             .font(.system(size: 12, weight: .medium))
                             .foregroundStyle(.primary)
                     }
@@ -1562,48 +1722,63 @@ private struct DashboardView: View {
         }
     }
 
-    private var metrics: some View {
-        DashboardPanel(title: "Today", subtitle: dateLabel(Date())) {
+    private var overviewRangePicker: some View {
+        HStack(alignment: .firstTextBaseline) {
+            SectionHeading(title: "Performance", detail: "Dictation and active-app data for the selected period")
+            Spacer()
+            Picker("Overview period", selection: $overviewRange) {
+                ForEach(DashboardRange.allCases) { range in
+                    Text(range.title).tag(range)
+                }
+            }
+            .labelsHidden()
+            .pickerStyle(.segmented)
+            .frame(width: 290)
+        }
+    }
+
+    private func metrics(for summary: DashboardPeriodSummary) -> some View {
+        DashboardPanel(title: summary.range.title, subtitle: summary.range.periodLabel.capitalized) {
             VStack(spacing: 15) {
                 HStack(spacing: 0) {
                     MetricStripItem(
                         icon: "mic.fill",
                         title: "Speech time",
-                        value: preciseDurationLabel(store.speechSecondsToday),
-                        detail: "Recorded audio today",
+                        value: preciseDurationLabel(summary.speechSeconds),
+                        detail: "Recorded \(summary.range.periodLabel)",
                         accent: .teal
                     )
                     Divider().frame(height: 62)
                     MetricStripItem(
                         icon: "waveform",
                         title: "Dictations",
-                        value: "\(store.completedToday.count)",
-                        detail: completedDetail,
+                        value: "\(summary.completedEvents.count)",
+                        detail: completedDetail(for: summary),
                         accent: .orange
                     )
                     Divider().frame(height: 62)
                     MetricStripItem(
                         icon: "textformat",
                         title: "Words",
-                        value: "\(store.wordsToday)",
-                        detail: averageWordsDetail,
+                        value: "\(summary.wordCount)",
+                        detail: averageWordsDetail(for: summary),
                         accent: .blue
                     )
                     Divider().frame(height: 62)
                     MetricStripItem(
                         icon: "keyboard",
                         title: "Typing saved",
-                        value: preciseDurationLabel(store.estimatedTypingTimeSavedSeconds),
+                        value: preciseDurationLabel(summary.estimatedTypingTimeSavedSeconds),
                         detail: "Estimate at 40 wpm",
                         accent: .purple
                     )
                 }
                 Divider()
                 HStack(spacing: 10) {
-                    CompactMetric(icon: "clock.fill", label: "Avg session", value: averageSpeechLabel, tint: .teal)
-                    CompactMetric(icon: "speedometer", label: "Speech pace", value: wordsPerMinuteLabel, tint: .blue)
-                    CompactMetric(icon: "desktopcomputer", label: "Active app time", value: preciseDurationLabel(store.trackedDuration(for: .day)), tint: .orange)
-                    CompactMetric(icon: "bolt.fill", label: "First text", value: latencyLabel(store.averageLatency), tint: .pink)
+                    CompactMetric(icon: "clock.fill", label: "Avg session", value: averageSpeechLabel(for: summary), tint: .teal)
+                    CompactMetric(icon: "speedometer", label: "Speech pace", value: wordsPerMinuteLabel(for: summary), tint: .blue)
+                    CompactMetric(icon: "desktopcomputer", label: "Active app time", value: preciseDurationLabel(summary.activitySeconds), tint: .orange)
+                    CompactMetric(icon: "bolt.fill", label: "First text", value: latencyLabel(summary.averageLatency), tint: .pink)
                 }
             }
         }
@@ -1723,13 +1898,13 @@ private struct DashboardView: View {
         let items = store.dailyWorkLog()
 
         return HStack(alignment: .top, spacing: 20) {
-            DashboardPanel(title: "Internal work log", subtitle: "Daily context from local dictation and your notes") {
+            DashboardPanel(title: "Logbook", subtitle: "Daily context from local dictation and your notes") {
                 HStack {
                     Text("\(items.count) context item\(items.count == 1 ? "" : "s") today")
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                     Spacer()
-                    IconAction(icon: "doc.on.doc", help: "Copy today's local work brief") {
+                    IconAction(icon: "doc.on.doc", help: "Copy today's logbook") {
                         copyToClipboard(store.dailyBrief())
                     }
                 }
@@ -1737,8 +1912,8 @@ private struct DashboardView: View {
                 if items.isEmpty {
                     EmptyState(
                         icon: "text.badge.plus",
-                        title: "No work context yet",
-                        detail: "Dictated text and quick notes become a private daily log here."
+                        title: "No context yet",
+                        detail: "Dictated highlights and quick notes become a private daily log here."
                     )
                     .frame(maxWidth: .infinity, minHeight: 170)
                 } else {
@@ -1756,7 +1931,7 @@ private struct DashboardView: View {
             }
             .frame(maxWidth: .infinity)
 
-            DashboardPanel(title: "Add work note", subtitle: "Private context for this day") {
+            DashboardPanel(title: "Add note", subtitle: "Private context for today") {
                 VStack(alignment: .leading, spacing: 12) {
                     TextField("What did you work on?", text: $workNoteText, axis: .vertical)
                         .textFieldStyle(.roundedBorder)
@@ -1776,7 +1951,7 @@ private struct DashboardView: View {
 
                     Divider()
 
-                    Text("The brief copy action combines app-time, dictation context, and notes. It is never uploaded automatically.")
+                    Text("Logbook adds project context and notes. Archive remains the place for full raw transcripts. Nothing is uploaded automatically.")
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -1786,33 +1961,33 @@ private struct DashboardView: View {
         }
     }
 
-    private var overview: some View {
-        DashboardPanel(title: "Weekly activity", subtitle: "Dictation volume and recorded speech over the last seven days") {
+    private func overview(for summary: DashboardPeriodSummary) -> some View {
+        DashboardPanel(title: "Activity trend", subtitle: "Dictation volume and recorded speech \(summary.range.periodLabel)") {
             HStack(alignment: .top, spacing: 20) {
-                WeeklyActivityTrend(events: store.events, usage: store.usage(for:))
+                PeriodActivityTrend(range: summary.range, events: summary.events)
                     .frame(maxWidth: .infinity)
                 Divider().frame(height: 142)
-                WeeklySpeechTrend(events: store.events)
+                PeriodSpeechTrend(range: summary.range, events: summary.events)
                     .frame(maxWidth: .infinity)
             }
             .frame(height: 142)
         }
     }
 
-    private var dashboardSummary: some View {
-        DashboardPanel(title: "Delivery health", subtitle: "Current local operation") {
+    private func dashboardSummary(for summary: DashboardPeriodSummary) -> some View {
+        DashboardPanel(title: "Delivery health", subtitle: "Results \(summary.range.periodLabel)") {
             VStack(spacing: 0) {
                 StatusRow(
                     icon: "checkmark.circle.fill",
-                    title: "Recent delivery",
-                    value: recentDeliveryDetail,
+                    title: "Direct paste",
+                    value: deliveryDetail(for: summary),
                     tint: .green
                 )
                 Divider()
                 StatusRow(
                     icon: "bolt.fill",
                     title: "First text",
-                    value: latencyLabel(store.averageLatency),
+                    value: latencyLabel(summary.averageLatency),
                     tint: .pink
                 )
                 Divider()
@@ -1825,8 +2000,8 @@ private struct DashboardView: View {
                 Divider()
                 StatusRow(
                     icon: "note.text",
-                    title: "Work context",
-                    value: "\(store.dailyWorkLog().count) items",
+                    title: "Top destination",
+                    value: summary.applicationUsage.first?.applicationName ?? "No app yet",
                     tint: .orange
                 )
             }
@@ -1986,17 +2161,27 @@ private struct DashboardView: View {
         }
     }
 
-    private var recentSessions: some View {
-        activityFeed(limit: 3, title: "Recent dictation", subtitle: recentSubtitle)
+    private func recentSessions(for summary: DashboardPeriodSummary) -> some View {
+        activityFeed(
+            entries: summary.history,
+            limit: 3,
+            title: "Recent dictation",
+            subtitle: summary.history.isEmpty ? "No dictations \(summary.range.periodLabel)" : "Latest delivery and destination \(summary.range.periodLabel)"
+        )
     }
 
-    private func activityFeed(limit: Int, title: String, subtitle: String) -> some View {
+    private func activityFeed(
+        entries: [DictationHistoryEntry],
+        limit: Int,
+        title: String,
+        subtitle: String
+    ) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
                 Text(title).font(.system(size: 15, weight: .semibold))
                 Text(subtitle).font(.system(size: 11)).foregroundStyle(.secondary)
             }
-            if store.history.isEmpty {
+            if entries.isEmpty {
                 EmptyState(
                     icon: "waveform.badge.mic",
                     title: "No sessions recorded yet",
@@ -2005,7 +2190,7 @@ private struct DashboardView: View {
                 .frame(maxWidth: .infinity, minHeight: 210)
             } else {
                 LazyVStack(spacing: 8) {
-                    ForEach(store.history.prefix(limit)) { entry in
+                    ForEach(entries.prefix(limit)) { entry in
                         RecentDictationRow(entry: entry)
                     }
                 }
@@ -2051,20 +2236,20 @@ private struct DashboardView: View {
         }
     }
 
-    private var applicationUsage: some View {
-        DashboardPanel(title: "App usage", subtitle: "Where dictation was started") {
-            if store.applicationUsage.isEmpty {
+    private func applicationUsage(for summary: DashboardPeriodSummary) -> some View {
+        DashboardPanel(title: "App usage", subtitle: "Where dictation started \(summary.range.periodLabel)") {
+            if summary.applicationUsage.isEmpty {
                 EmptyState(
                     icon: "app.badge",
                     title: "No app usage yet",
-                    detail: "Your usage by app appears after the next completed dictation."
+                    detail: "Your usage by app appears after the next completed dictation in this period."
                 )
                 .frame(maxWidth: .infinity, minHeight: 110)
             } else {
                 VStack(spacing: 0) {
-                    ForEach(Array(store.applicationUsage.prefix(4).enumerated()), id: \.element.id) { index, item in
+                    ForEach(Array(summary.applicationUsage.prefix(4).enumerated()), id: \.element.id) { index, item in
                         ApplicationUsageRow(item: item)
-                        if index < min(store.applicationUsage.count, 4) - 1 {
+                        if index < min(summary.applicationUsage.count, 4) - 1 {
                             Divider().padding(.leading, 34)
                         }
                     }
@@ -2084,7 +2269,7 @@ private struct DashboardView: View {
                 )
                 TipRow(icon: "escape", tint: .orange, title: "Discard safely", detail: "Press Escape at any point while recording to discard the current audio without transcribing it.")
                 TipRow(icon: "doc.on.clipboard", tint: .teal, title: "Delivery behavior", detail: store.automaticPasteEnabled ? "The completed transcript pastes once into the app that was active when recording began." : "Completed transcripts stay on the clipboard until you paste them yourself.")
-                TipRow(icon: "text.expand", tint: .blue, title: "Read long entries", detail: "Daily Brief and recent dictation rows expand in place. Archive always shows the full transcript.")
+                TipRow(icon: "text.expand", tint: .blue, title: "Read long entries", detail: "Logbook and recent dictation rows expand in place. Archive always shows the full transcript.")
             }
             .padding(.top, 2)
         }
@@ -2115,24 +2300,29 @@ private struct DashboardView: View {
         }
     }
 
-    private var completedDetail: String {
-        "\(store.completedToday.count) completed"
+    private func completedDetail(for summary: DashboardPeriodSummary) -> String {
+        "\(summary.completedEvents.count) completed"
     }
 
-    private var averageWordsDetail: String {
-        guard !store.completedToday.isEmpty else { return "Completed sessions" }
-        let average = Double(store.wordsToday) / Double(store.completedToday.count)
+    private func averageWordsDetail(for summary: DashboardPeriodSummary) -> String {
+        guard !summary.completedEvents.isEmpty else { return "Completed sessions" }
+        let average = Double(summary.wordCount) / Double(summary.completedEvents.count)
         return "\(Int(average.rounded())) avg. per session"
     }
 
-    private var averageSpeechLabel: String {
-        guard let average = store.averageSpeechSeconds else { return "--" }
+    private func averageSpeechLabel(for summary: DashboardPeriodSummary) -> String {
+        guard let average = summary.averageSpeechSeconds else { return "--" }
         return preciseDurationLabel(average)
     }
 
-    private var wordsPerMinuteLabel: String {
-        guard let wordsPerMinute = store.dictatedWordsPerMinute else { return "--" }
+    private func wordsPerMinuteLabel(for summary: DashboardPeriodSummary) -> String {
+        guard let wordsPerMinute = summary.wordsPerMinute else { return "--" }
         return "\(wordsPerMinute) wpm"
+    }
+
+    private func deliveryDetail(for summary: DashboardPeriodSummary) -> String {
+        guard !summary.history.isEmpty else { return "No deliveries" }
+        return "\(summary.directPasteCount) of \(summary.history.count) direct"
     }
 
     private var recentDeliveryDetail: String {
@@ -2196,10 +2386,6 @@ private struct DashboardView: View {
         }
     }
 
-    private var recentSubtitle: String {
-        store.history.isEmpty ? "No local dictations yet" : "Latest delivery and destination"
-    }
-
     private var testSubtitle: String {
         switch tester.state {
         case .idle:
@@ -2251,24 +2437,21 @@ private struct DashboardView: View {
     }
 }
 
-private struct WeeklyActivityTrend: View {
+private struct PeriodActivityTrend: View {
+    let range: DashboardRange
     let events: [DictationAnalyticsEvent]
-    let usage: (Date) -> Int
-
-    private var days: [Date] {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-        return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0 - 6, to: today) }
-    }
 
     var body: some View {
-        let values = days.map(usage)
+        let buckets = range.trendBuckets()
+        let values = buckets.map { bucket in
+            events.filter { $0.startedAt >= bucket.start && $0.startedAt < bucket.end }.count
+        }
         let maximum = max(values.max() ?? 0, 1)
         HStack(spacing: 18) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("\(values.reduce(0, +))")
                     .font(.system(size: 30, weight: .semibold, design: .rounded))
-                Text("dictations\nthis week")
+                Text("dictations\n\(range.periodLabel)")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -2277,8 +2460,8 @@ private struct WeeklyActivityTrend: View {
 
             Divider().frame(height: 86)
 
-            HStack(alignment: .bottom, spacing: 12) {
-                ForEach(Array(days.enumerated()), id: \.element) { index, day in
+            HStack(alignment: .bottom, spacing: buckets.count > 8 ? 7 : 12) {
+                ForEach(Array(buckets.enumerated()), id: \.element.id) { index, bucket in
                     VStack(spacing: 6) {
                         Text(values[index] == 0 ? "-" : "\(values[index])")
                             .font(.system(size: 10, weight: .medium, design: .monospaced))
@@ -2294,7 +2477,7 @@ private struct WeeklyActivityTrend: View {
                                         height: max(5, 58 * CGFloat(values[index]) / CGFloat(maximum))
                                     )
                             }
-                        Text(dayLabel(day))
+                        Text(bucket.label)
                             .font(.system(size: 10, weight: .medium))
                             .foregroundStyle(.secondary)
                     }
@@ -2306,20 +2489,15 @@ private struct WeeklyActivityTrend: View {
     }
 }
 
-private struct WeeklySpeechTrend: View {
+private struct PeriodSpeechTrend: View {
+    let range: DashboardRange
     let events: [DictationAnalyticsEvent]
 
-    private var days: [Date] {
-        let calendar = Calendar.current
-        let today = calendar.startOfDay(for: Date())
-        return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0 - 6, to: today) }
-    }
-
     var body: some View {
-        let calendar = Calendar.current
-        let values = days.map { day in
+        let buckets = range.trendBuckets()
+        let values = buckets.map { bucket in
             events
-                .filter { calendar.isDate($0.startedAt, inSameDayAs: day) }
+                .filter { $0.startedAt >= bucket.start && $0.startedAt < bucket.end }
                 .reduce(0) { $0 + $1.durationSeconds }
         }
         let total = values.reduce(0, +)
@@ -2331,7 +2509,7 @@ private struct WeeklySpeechTrend: View {
                     .font(.system(size: 22, weight: .semibold, design: .rounded))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
-                Text("speech\nthis week")
+                Text("speech\n\(range.periodLabel)")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -2340,14 +2518,14 @@ private struct WeeklySpeechTrend: View {
 
             Divider().frame(height: 86)
 
-            HStack(alignment: .bottom, spacing: 12) {
-                ForEach(Array(days.enumerated()), id: \.element) { index, day in
+            HStack(alignment: .bottom, spacing: buckets.count > 8 ? 7 : 12) {
+                ForEach(Array(buckets.enumerated()), id: \.element.id) { index, bucket in
                     VStack(spacing: 6) {
                         Text(values[index] == 0 ? "-" : "\u{2022}")
                             .font(.system(size: 10, weight: .medium, design: .monospaced))
                             .foregroundStyle(values[index] == 0 ? .tertiary : .secondary)
                             .lineLimit(1)
-                            .help("\(dayLabel(day)): \(compactDuration(values[index])) of speech")
+                            .help("\(bucket.label): \(compactDuration(values[index])) of speech")
                         Capsule()
                             .fill(Color.secondary.opacity(0.12))
                             .frame(width: 18, height: 58)
@@ -2359,7 +2537,7 @@ private struct WeeklySpeechTrend: View {
                                         height: max(5, 58 * CGFloat(values[index]) / CGFloat(maximum))
                                     )
                             }
-                        Text(dayLabel(day))
+                        Text(bucket.label)
                             .font(.system(size: 10, weight: .medium))
                             .foregroundStyle(.secondary)
                     }
@@ -2661,7 +2839,7 @@ private struct DiagnosticEventRow: View {
         case "mlx_metal_stream_failure": return "MLX Metal service restart"
         case "model_load_failed": return "Whisper model failed to load"
         case "transcription_runtime_error", "transcription_request_failed": return "Transcription failed"
-        case "nvidia_request_failed", "activity_analysis_failed": return "Activity analysis failed"
+        case "activity_analysis_failed": return "Activity analysis failed"
         case "service_starting": return "Service starting"
         case "service_ready": return "Service ready"
         case "controller_started": return "Dictation controller started"
@@ -2722,6 +2900,29 @@ private struct SessionRow: View {
 
     private var sessionLabel: String {
         event.outcome == "completed" ? timeLabel(event.startedAt) : event.outcome.replacingOccurrences(of: "_", with: " ").capitalized
+    }
+}
+
+private struct AppBrandMark: View {
+    let size: CGFloat
+
+    var body: some View {
+        Group {
+            if let url = Bundle.main.url(forResource: "DictationControlMark", withExtension: "png"),
+               let image = NSImage(contentsOf: url) {
+                Image(nsImage: image)
+                    .resizable()
+                    .interpolation(.high)
+            } else {
+                Image(systemName: "waveform")
+                    .font(.system(size: size * 0.46, weight: .semibold))
+                    .foregroundStyle(.teal)
+                    .frame(width: size, height: size)
+                    .background(Color.teal.opacity(0.14), in: RoundedRectangle(cornerRadius: size * 0.26))
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: size * 0.26, style: .continuous))
     }
 }
 

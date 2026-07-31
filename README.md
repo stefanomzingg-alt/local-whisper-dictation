@@ -28,8 +28,6 @@ dictation history or activity records.
 - Dictation Control dashboard with local history, latency, delivery outcomes,
   a microphone-to-Whisper test, and diagnostics.
 - Optional local activity summaries using a separate MLX language model.
-- Optional NVIDIA text analysis. This never sends audio and requires the user
-  to configure their own API key in Keychain.
 
 ## Requirements
 
@@ -89,9 +87,9 @@ and locks listening and the second tap sends it.
 
 ## Data and privacy
 
-Everything is local by default. Read [PRIVACY.md](PRIVACY.md) before enabling
-detailed activity tracking or NVIDIA analysis. In particular, the optional
-activity feature is off by default and records metadata only after you opt in.
+Everything is local. Read [PRIVACY.md](PRIVACY.md) before enabling detailed
+activity tracking. The optional activity feature is off by default and records
+metadata only after you opt in.
 
 Local data lives in:
 
@@ -102,24 +100,6 @@ Local data lives in:
 Use Dictation Control to reveal the folder or clear its local records. The
 source repository deliberately excludes all local recordings, history, model
 cache, API keys, and operational logs.
-
-## Optional NVIDIA analysis
-
-The local Whisper service supports an optional dashboard analysis feature using
-NVIDIA's API. It is separate from transcription and sends no audio. Add your
-own key to Keychain, then choose an NVIDIA model in Dictation Control:
-
-```bash
-read -rs NVIDIA_API_KEY
-security add-generic-password -U \
-  -a NVIDIA_API_KEY \
-  -s WhisperDictation.NVIDIA.API \
-  -w "$NVIDIA_API_KEY"
-unset NVIDIA_API_KEY
-```
-
-The service enforces conservative local request caps. Do not commit an API key
-or place one in a source file.
 
 ## Development
 
