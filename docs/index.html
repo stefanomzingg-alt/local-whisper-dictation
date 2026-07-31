@@ -18,12 +18,16 @@
           </span>
         </a>
 
-        <nav class="rail-nav">
-          <a class="is-current" href="#overview">Overview</a>
-          <a href="#record">Work record</a>
-          <a href="#capture">Voice capture</a>
-          <a href="#privacy">Privacy</a>
-          <a href="#install">Install</a>
+        <nav class="rail-nav" aria-label="Oratype walkthrough">
+          <p class="rail-label">Workspace</p>
+          <button class="is-current" type="button" data-tour-view="overview">Overview</button>
+          <button type="button" data-tour-view="dictation">Dictation</button>
+          <button type="button" data-tour-view="workday">Workday</button>
+          <button type="button" data-tour-view="logbook">Logbook</button>
+          <button type="button" data-tour-view="tips">Tips</button>
+          <button type="button" data-tour-view="archive">Archive</button>
+          <button type="button" data-tour-view="settings">Settings</button>
+          <button type="button" data-tour-view="system">System</button>
         </nav>
 
         <div class="rail-footer">
@@ -45,7 +49,7 @@
         </header>
 
         <section class="hero" id="overview" aria-labelledby="hero-title">
-          <img class="hero-visual" src="assets/dictation-control-demo.png" alt="Sanitized Oratype dashboard showing local work memory analytics">
+          <img class="hero-visual" src="assets/screens/overview-safe.png" alt="Sanitized Oratype Overview showing local speech metrics and activity trends">
           <div class="hero-scrim"></div>
           <div class="hero-content">
             <div class="hero-meta">
@@ -56,9 +60,15 @@
             <div class="hero-copy">
               <p class="eyebrow">Your work, retained with its context</p>
               <h1 id="hero-title">Oratype</h1>
-              <p class="lede">Capture work by voice. Keep dictated prompts, active context, and a readable account of where the day went.</p>
+              <p class="lede">Voice capture, prompt memory, and a workday you can actually review.</p>
+              <div class="app-strip" aria-label="Examples of locally recognized applications">
+                <span><img src="assets/apps/chatgpt.png" alt="">ChatGPT</span>
+                <span><img src="assets/apps/claude.png" alt="">Claude</span>
+                <span><img src="assets/apps/comet.png" alt="">Comet</span>
+                <span><img src="assets/apps/antigravity.png" alt="">Antigravity</span>
+              </div>
               <div class="actions">
-                <a class="button primary" href="demo.html">Explore the dashboard</a>
+                <a class="button primary" href="#tour">Explore the walkthrough</a>
                 <a class="button secondary" href="https://github.com/stefanomzingg-alt/local-whisper-dictation">View source</a>
               </div>
             </div>
@@ -77,85 +87,54 @@
               <h2 id="overview-title">The part of a workday that usually disappears.</h2>
             </div>
             <div class="overview-copy">
-              <p>Oratype is not a keylogger and it is not a generic transcription app. It keeps the material you intentionally dictate, then connects it to the local work record around it.</p>
+              <p>Oratype is not a keylogger and it is not a generic transcription app. It keeps the material you choose to dictate, then connects it to the local work record around it.</p>
               <dl class="signal-list">
                 <div><dt>Voice</dt><dd>Fast local dictation with automatic paste when macOS permissions allow it.</dd></div>
-                <div><dt>Record</dt><dd>A timeline of dictated work, delivery outcomes, and optional local activity context.</dd></div>
+                <div><dt>Workday</dt><dd>A timeline of dictated work, delivery outcomes, and optional local activity context.</dd></div>
                 <div><dt>Recall</dt><dd>An archive you can search, review, copy, clear, and use to understand your workday.</dd></div>
               </dl>
             </div>
           </div>
         </section>
 
-        <section class="section record-section" id="record" aria-labelledby="record-title">
+        <section class="section tour-section" id="tour" aria-labelledby="tour-title" data-product-tour>
           <div class="section-inner">
-            <div class="section-heading wide-heading">
+            <div class="section-heading tour-heading">
               <div>
-                <p class="eyebrow">The work record</p>
-                <h2 id="record-title">One local record. Three useful views.</h2>
+                <p class="eyebrow">Product walkthrough</p>
+                <h2 id="tour-title">One local workspace, from speech to review.</h2>
               </div>
-              <p>Use the view that answers the question in front of you, without turning a day of work into a surveillance feed.</p>
+              <p>Choose any item in the rail. Each screen is captured from the app running on this Mac; transcript-bearing views are cropped before publication.</p>
             </div>
 
-            <div class="record-tabs" data-tabs>
-              <div class="tab-list" role="tablist" aria-label="Work record views">
-                <button type="button" id="timeline-tab" role="tab" aria-selected="true" aria-controls="timeline-panel" tabindex="0" data-tab-target="timeline-panel">Timeline</button>
-                <button type="button" id="archive-tab" role="tab" aria-selected="false" aria-controls="archive-panel" tabindex="-1" data-tab-target="archive-panel">Archive</button>
-                <button type="button" id="insights-tab" role="tab" aria-selected="false" aria-controls="insights-panel" tabindex="-1" data-tab-target="insights-panel">Insights</button>
+            <div class="tour-shell">
+              <nav class="tour-rail" aria-label="Oratype product screens">
+                <div class="tour-identity"><img src="assets/dictation-control-mark.png" alt=""><span><strong>Oratype</strong><small>Voice-powered work memory</small></span></div>
+                <p class="rail-label">Workspace</p>
+                <button class="is-current" type="button" data-tour-view="overview">Overview</button>
+                <button type="button" data-tour-view="dictation">Dictation</button>
+                <button type="button" data-tour-view="workday">Workday</button>
+                <button type="button" data-tour-view="logbook">Logbook</button>
+                <button type="button" data-tour-view="tips">Tips</button>
+                <button type="button" data-tour-view="archive">Archive</button>
+                <button type="button" data-tour-view="settings">Settings</button>
+                <button type="button" data-tour-view="system">System</button>
+                <div class="tour-local"><span class="status-dot" aria-hidden="true"></span><span>On-device only</span></div>
+              </nav>
+
+              <div class="tour-stage">
+                <div class="tour-copy">
+                  <p class="eyebrow" data-tour-kicker>Overview</p>
+                  <h3 data-tour-title>See the day at a glance.</h3>
+                  <p data-tour-description>Start with speech time, dictation count, words, estimated typing saved, activity trend, and the apps where capture began.</p>
+                  <p class="tour-detail" data-tour-detail>Use Day, Week, Month, or Year to move from today&apos;s operation to a longer pattern.</p>
+                </div>
+                <figure class="tour-screen">
+                  <img data-tour-image src="assets/screens/tour/overview.png" alt="Oratype Overview with performance statistics and activity trends">
+                  <figcaption data-tour-caption>Live Overview screen. The lower transcript area is excluded from this public capture.</figcaption>
+                </figure>
               </div>
-
-              <article class="tab-panel" id="timeline-panel" role="tabpanel" aria-labelledby="timeline-tab">
-                <div class="panel-intro">
-                  <span class="panel-index">01</span>
-                  <div><h3>Reconstruct the day without guessing.</h3><p>Each entry ties the dictated text to its time, destination, delivery outcome, and available local context.</p></div>
-                </div>
-                <ol class="timeline-list">
-                  <li><time>09:42</time><div><strong>ChatGPT</strong><p>Dictated a product note and pasted it directly.</p></div><span class="event-state good">Pasted</span></li>
-                  <li><time>10:18</time><div><strong>Browser research</strong><p>Optional activity context identifies the active work block.</p></div><span class="event-state neutral">Observed</span></li>
-                  <li><time>11:06</time><div><strong>Project review</strong><p>Review the combined activity and dictated context in one place.</p></div><span class="event-state warm">Reviewed</span></li>
-                </ol>
-              </article>
-
-              <article class="tab-panel" id="archive-panel" role="tabpanel" aria-labelledby="archive-tab" hidden>
-                <div class="panel-intro">
-                  <span class="panel-index">02</span>
-                  <div><h3>Keep the words you chose to capture.</h3><p>The archive holds full dictated text, where it was sent, how it was delivered, and when it happened.</p></div>
-                </div>
-                <div class="archive-sample">
-                  <div><span>11:06</span><p>Keep the release plan concise and link the technical work to the job-search priority.</p><button type="button" data-copy="Keep the release plan concise and link the technical work to the job-search priority." aria-label="Copy sample transcript">Copy</button></div>
-                  <div><span>10:18</span><p>Compare the project activity against the time invested before writing the daily review.</p><button type="button" data-copy="Compare the project activity against the time invested before writing the daily review." aria-label="Copy sample transcript">Copy</button></div>
-                  <div><span>09:42</span><p>Capture the product decision with enough context to revisit it later.</p><button type="button" data-copy="Capture the product decision with enough context to revisit it later." aria-label="Copy sample transcript">Copy</button></div>
-                </div>
-              </article>
-
-              <article class="tab-panel" id="insights-panel" role="tabpanel" aria-labelledby="insights-tab" hidden>
-                <div class="panel-intro">
-                  <span class="panel-index">03</span>
-                  <div><h3>See the pattern, not just the raw event list.</h3><p>Compare voice capture, time distribution, active apps, and delivery reliability across a day, week, month, or year.</p></div>
-                </div>
-                <dl class="insight-grid">
-                  <div><dt>Speech time</dt><dd>02m 36s</dd><small>Recorded audio</small></div>
-                  <div><dt>Dictated words</dt><dd>340</dd><small>Across five entries</small></div>
-                  <div><dt>Direct delivery</dt><dd>5 of 5</dd><small>Paste reliability</small></div>
-                  <div><dt>Active context</dt><dd>Opt-in</dd><small>Never implicit</small></div>
-                </dl>
-              </article>
             </div>
-          </div>
-        </section>
-
-        <section class="section capture-section" id="capture" aria-labelledby="capture-title">
-          <div class="section-inner capture-grid">
-            <div class="capture-title">
-              <p class="eyebrow">Voice capture</p>
-              <h2 id="capture-title">Fast enough to replace a thought you would have typed.</h2>
-              <p>Hold a global key to speak, keep holding to lock, or use a simple tap-to-dictate mode. The state indicator makes the recording lifecycle visible without demanding attention.</p>
-            </div>
-            <ol class="capture-flow">
-              <li><span>01</span><div><strong>Speak</strong><p>Start from any focused app with the chosen hotkey.</p></div></li>
-              <li><span>02</span><div><strong>Transcribe</strong><p>MLX Whisper runs locally on the Mac after the audio segment ends.</p></div></li>
-              <li><span>03</span><div><strong>Deliver</strong><p>Paste into the original app or keep a clipboard fallback if delivery is unavailable.</p></div></li>
-            </ol>
           </div>
         </section>
 
@@ -193,47 +172,110 @@ cd local-whisper-dictation
           <span>Private work memory, captured by voice.</span>
           <a href="https://github.com/stefanomzingg-alt/local-whisper-dictation/blob/main/LICENSE">MIT License</a>
           <a href="https://github.com/stefanomzingg-alt/local-whisper-dictation/blob/main/PRIVACY.md">Privacy</a>
+          <span class="trademark-note">Third-party app names and marks are shown only to illustrate local app recognition.</span>
         </footer>
       </main>
     </div>
 
     <script>
-      document.querySelectorAll('[data-tabs]').forEach((tabs) => {
-        const buttons = Array.from(tabs.querySelectorAll('[role="tab"]'));
-        const activate = (button) => {
-          buttons.forEach((item) => {
-            const selected = item === button;
-            item.setAttribute('aria-selected', selected);
-            item.tabIndex = selected ? 0 : -1;
-            document.getElementById(item.dataset.tabTarget).hidden = !selected;
-          });
-        };
-        buttons.forEach((button, index) => {
-          button.addEventListener('click', () => activate(button));
-          button.addEventListener('keydown', (event) => {
-            if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
-            event.preventDefault();
-            const next = event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + buttons.length) % buttons.length;
-            buttons[next].focus();
-            activate(buttons[next]);
-          });
+      const screens = {
+        overview: {
+          title: 'See the day at a glance.',
+          description: 'Start with speech time, dictation count, words, estimated typing saved, activity trend, and the apps where capture began.',
+          detail: 'Use Day, Week, Month, or Year to move from today\'s operation to a longer pattern.',
+          image: 'assets/screens/tour/overview.png',
+          alt: 'Oratype Overview with performance statistics and activity trends',
+          caption: 'Live Overview screen. The lower transcript area is excluded from this public capture.'
+        },
+        dictation: {
+          title: 'See the delivery path, not only the transcript.',
+          description: 'Review voice volume, speed, destination apps, and delivery state so the record explains what happened after you spoke.',
+          detail: 'Every completed dictation records its destination and delivery outcome locally.',
+          image: 'assets/screens/tour/dictation.png',
+          alt: 'Oratype Dictation view with activity trend and application usage',
+          caption: 'Live Dictation screen. Recent dictated text is excluded from this public capture.'
+        },
+        workday: {
+          title: 'Turn app changes into reviewable blocks.',
+          description: 'The Workday view groups local active-app time, dictated context, and optional labels into an activity timeline.',
+          detail: 'Blocks without a project or note remain visible, so uncertainty is reviewable instead of silently guessed.',
+          image: 'assets/screens/tour/workday.png',
+          alt: 'Oratype Workday header with active time, context coverage, and time blocks',
+          caption: 'Live Workday screen. Individual timeline content is excluded from this public capture.'
+        },
+        logbook: {
+          title: 'Add the human context around a block.',
+          description: 'Logbook keeps your brief notes beside dictated context, so a future review is not limited to a raw app timeline.',
+          detail: 'Notes are local and optional. Archive remains the place for full dictated text.',
+          image: 'assets/screens/tour/logbook.png',
+          alt: 'Oratype Logbook with note controls',
+          caption: 'Live Logbook screen. Existing entries are excluded from this public capture.'
+        },
+        tips: {
+          title: 'Make the routine predictable.',
+          description: 'Tips explains tap-to-dictate, safe discard, automatic delivery, expandable entries, and practical habits that improve recognition.',
+          detail: 'The live signals panel makes delivery and first-text latency visible without leaving the app.',
+          image: 'assets/screens/tour/tips.png',
+          alt: 'Oratype Tips view with operation guidance and recognition quality',
+          caption: 'Live Tips screen from the local app.'
+        },
+        archive: {
+          title: 'Find the exact words when they matter.',
+          description: 'Archive keeps searchable local transcripts with app and delivery filters, while the rest of the app can stay concise.',
+          detail: 'Only you decide what is retained locally and when to clear it.',
+          image: 'assets/screens/tour/archive.png',
+          alt: 'Oratype Archive filters for searchable local transcripts',
+          caption: 'Live Archive controls. Existing transcripts are excluded from this public capture.'
+        },
+        settings: {
+          title: 'Set the behavior deliberately.',
+          description: 'Choose hold-to-lock or tap-to-dictate, control automatic paste, and decide whether local activity context includes focused window titles.',
+          detail: 'The same screen shows exactly where local data lives and how application identity is recognized.',
+          image: 'assets/screens/tour/settings.png',
+          alt: 'Oratype Settings with activation mode, automatic paste, activity capture, and app identity controls',
+          caption: 'Live Settings screen from the local app.'
+        },
+        system: {
+          title: 'Know whether the local service is ready.',
+          description: 'System exposes transcription health, local reports, model cadence, and the exact model used for timeline labels.',
+          detail: 'It is an operational view: enough detail to diagnose a problem without exposing the work itself.',
+          image: 'assets/screens/tour/system.png',
+          alt: 'Oratype System view with local transcription readiness and timeline intelligence',
+          caption: 'Live System screen from the local app.'
+        }
+      };
+
+      const tour = document.querySelector('[data-product-tour]');
+      const controls = Array.from(document.querySelectorAll('[data-tour-view]'));
+      const title = tour.querySelector('[data-tour-title]');
+      const description = tour.querySelector('[data-tour-description]');
+      const detail = tour.querySelector('[data-tour-detail]');
+      const image = tour.querySelector('[data-tour-image]');
+      const caption = tour.querySelector('[data-tour-caption]');
+      const kicker = tour.querySelector('[data-tour-kicker]');
+
+      const selectScreen = (name) => {
+        const screen = screens[name];
+        if (!screen) return;
+        title.textContent = screen.title;
+        description.textContent = screen.description;
+        detail.textContent = screen.detail;
+        image.src = screen.image;
+        image.alt = screen.alt;
+        caption.textContent = screen.caption;
+        kicker.textContent = name;
+        controls.forEach((control) => {
+          const selected = control.dataset.tourView === name;
+          control.classList.toggle('is-current', selected);
+          control.setAttribute('aria-pressed', String(selected));
         });
-      });
-      document.querySelectorAll('[data-copy]').forEach((button) => {
-        button.addEventListener('click', async () => {
-          const text = button.dataset.copy;
-          try {
-            await navigator.clipboard.writeText(text);
-          } catch {
-            const fallback = document.createElement('textarea');
-            fallback.value = text;
-            document.body.appendChild(fallback);
-            fallback.select();
-            document.execCommand('copy');
-            fallback.remove();
-          }
-          button.textContent = 'Copied';
-          window.setTimeout(() => { button.textContent = 'Copy'; }, 1300);
+      };
+
+      controls.forEach((control) => {
+        control.setAttribute('aria-pressed', String(control.classList.contains('is-current')));
+        control.addEventListener('click', () => {
+          selectScreen(control.dataset.tourView);
+          if (control.closest('.site-rail')) tour.scrollIntoView({ behavior: 'smooth', block: 'start' });
         });
       });
     </script>

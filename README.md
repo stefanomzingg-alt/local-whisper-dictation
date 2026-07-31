@@ -15,14 +15,14 @@ See the [sanitized product preview](https://stefanomzingg-alt.github.io/local-wh
 It uses representative sample data only; it does not include a user's live
 dictation history or activity records.
 
-![Sanitized Oratype Dashboard demo](docs/assets/dictation-control-demo.png)
+![Oratype Overview showing local speech, app, and delivery metrics](docs/assets/screens/tour/overview.png)
 
 ## What it does
 
 - Local audio capture and MLX Whisper transcription using
   `mlx-community/whisper-large-v3-turbo`.
-- Global `Fn` and Right Option hotkeys with hold-to-lock and tap-to-dictate
-  modes.
+- Global `Fn` and Right Option hotkeys with tap-to-dictate as the recommended
+  default, plus an optional hold-to-lock mode.
 - Automatic paste with a clipboard fallback when accessibility permission or
   focus is unavailable.
 - An on-screen state indicator for listening, locked, transcribing, and errors.
@@ -79,14 +79,19 @@ uses its own local Whisper service.
 
 ## Use
 
-The default is hold-to-lock:
+### Recommended default: tap-to-dictate
 
-1. Hold `Fn` or Right Option and speak.
-2. Release to transcribe, or keep holding for 1.5 seconds to lock listening.
-3. When locked, tap the same key once to finish and paste.
+Tap-to-dictate is the default because it is the most predictable hands-free
+workflow: one tap starts listening, the next tap finishes, transcribes, and
+delivers the text.
 
-Oratype Dashboard lets you switch to tap-to-dictate, where the first tap starts
-and locks listening and the second tap sends it.
+1. Tap `Fn` or Right Option once to begin listening.
+2. Speak naturally.
+3. Tap the same key once more to finish and paste.
+
+**Hold to lock** remains available in Oratype Dashboard for people who prefer
+press-to-talk: release to send, or keep holding for 1.5 seconds to keep
+listening hands-free. It is an alternative, not the recommended default.
 
 ## Data and privacy
 
@@ -103,6 +108,30 @@ Local data lives in:
 Use Oratype Dashboard to reveal the folder or clear its local records. The
 source repository deliberately excludes all local recordings, history, model
 cache, API keys, and operational logs.
+
+## Application icons
+
+Oratype includes a curated catalog of 52 common Mac developer, browser,
+communication, research, and productivity applications. It covers Safari,
+Chrome, Brave, Arc, Comet, ChatGPT, Claude, Gmail, Mail, Google Workspace web
+apps, Xcode, VS Code, Cursor, JetBrains IDEs, terminals, Git clients, API
+clients, database tools, Figma, and common work applications.
+
+It does not download, bundle, or send third-party logo files. When rendering
+an activity, the dashboard uses this order:
+
+1. The observed macOS bundle identifier.
+2. A matching installed app in `/Applications`, `/System/Applications`,
+   `/System/Library/CoreServices`, or `~/Applications` (including locally
+   installed Chrome and Brave web apps).
+3. A small macOS symbol only when the application is not installed or cannot
+   be identified.
+
+To add a missing application, extend `ApplicationIconCatalog` in
+`WhisperDictationDashboard.swift` with its display-name aliases, bundle ID,
+and `.app` bundle name, then run `./build.sh`. A coding agent can do this from
+the application name and a local bundle inspection; it should reuse the
+user's installed icon rather than download or commit a brand asset.
 
 ## Development
 

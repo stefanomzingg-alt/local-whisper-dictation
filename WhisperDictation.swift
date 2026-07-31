@@ -79,7 +79,7 @@ private struct DictationSettings: Codable {
 
     init(
         automaticPasteEnabled: Bool = true,
-        activationMode: DictationActivationMode = .holdToLock,
+        activationMode: DictationActivationMode = .tapToDictate,
         detailedActivityCaptureEnabled: Bool = false
     ) {
         self.automaticPasteEnabled = automaticPasteEnabled
@@ -96,7 +96,7 @@ private struct DictationSettings: Codable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         automaticPasteEnabled = try container.decodeIfPresent(Bool.self, forKey: .automaticPasteEnabled) ?? true
-        activationMode = try container.decodeIfPresent(DictationActivationMode.self, forKey: .activationMode) ?? .holdToLock
+        activationMode = try container.decodeIfPresent(DictationActivationMode.self, forKey: .activationMode) ?? .tapToDictate
         detailedActivityCaptureEnabled = try container.decodeIfPresent(Bool.self, forKey: .detailedActivityCaptureEnabled) ?? false
     }
 

@@ -130,6 +130,7 @@ private struct TimesheetEntry: Identifiable {
     let startedAt: Date
     let durationSeconds: Double
     let applicationDurations: [String: TimeInterval]
+    let applicationBundleIdentifiers: [String: String]
     let assignment: String?
 
     var primaryApplication: String {
@@ -143,6 +144,10 @@ private struct TimesheetEntry: Identifiable {
             .map { "\($0.key) \(durationLabel($0.value))" }
             .joined(separator: "  |  ")
     }
+
+    var primaryApplicationBundleIdentifier: String? {
+        applicationBundleIdentifiers[primaryApplication]
+    }
 }
 
 private struct WorkdayEntry: Identifiable {
@@ -150,6 +155,7 @@ private struct WorkdayEntry: Identifiable {
     let startedAt: Date
     let durationSeconds: TimeInterval
     let applicationDurations: [String: TimeInterval]
+    let applicationBundleIdentifiers: [String: String]
     let assignment: String?
     let dictations: [DictationHistoryEntry]
     let notes: [WorkNote]
@@ -165,6 +171,10 @@ private struct WorkdayEntry: Identifiable {
             .prefix(3)
             .map { "\($0.key) \(durationLabel($0.value))" }
             .joined(separator: "  |  ")
+    }
+
+    var primaryApplicationBundleIdentifier: String? {
+        applicationBundleIdentifiers[primaryApplication]
     }
 
     var hasContext: Bool {
@@ -264,7 +274,7 @@ private struct DictationSettings: Codable {
 
     init(
         automaticPasteEnabled: Bool = true,
-        activationMode: DictationActivationMode = .holdToLock,
+        activationMode: DictationActivationMode = .tapToDictate,
         detailedActivityCaptureEnabled: Bool = false
     ) {
         self.automaticPasteEnabled = automaticPasteEnabled
@@ -281,7 +291,7 @@ private struct DictationSettings: Codable {
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         automaticPasteEnabled = try container.decodeIfPresent(Bool.self, forKey: .automaticPasteEnabled) ?? true
-        activationMode = try container.decodeIfPresent(DictationActivationMode.self, forKey: .activationMode) ?? .holdToLock
+        activationMode = try container.decodeIfPresent(DictationActivationMode.self, forKey: .activationMode) ?? .tapToDictate
         detailedActivityCaptureEnabled = try container.decodeIfPresent(Bool.self, forKey: .detailedActivityCaptureEnabled) ?? false
     }
 
@@ -456,7 +466,7 @@ private final class AnalyticsStore: ObservableObject {
     @Published private(set) var timeAssignments: [String: String] = [:]
     @Published private(set) var workNotes: [WorkNote] = []
     @Published private(set) var automaticPasteEnabled = true
-    @Published private(set) var activationMode: DictationActivationMode = .holdToLock
+    @Published private(set) var activationMode: DictationActivationMode = .tapToDictate
     @Published private(set) var detailedActivityCaptureEnabled = false
     @Published private(set) var lastLoadedAt = Date()
     @Published private(set) var serviceHealth: LocalServiceHealth = .checking
@@ -640,6 +650,7 @@ private final class AnalyticsStore: ObservableObject {
         let interval = dateInterval(for: range)
         let calendar = Calendar.current
         var buckets: [Date: [String: TimeInterval]] = [:]
+        var bundleIdentifiers: [Date: [String: String]] = [:]
 
         for segment in activity {
             let clippedStart = max(segment.startedAt, interval.start)
@@ -655,6 +666,12 @@ private final class AnalyticsStore: ObservableObject {
                 var applications = buckets[bucketStart, default: [:]]
                 applications[segment.applicationName, default: 0] += duration
                 buckets[bucketStart] = applications
+
+                if let bundleIdentifier = segment.bundleIdentifier {
+                    var identifiers = bundleIdentifiers[bucketStart, default: [:]]
+                    identifiers[segment.applicationName] = bundleIdentifier
+                    bundleIdentifiers[bucketStart] = identifiers
+                }
                 cursor = intervalEnd
             }
         }
@@ -666,6 +683,7 @@ private final class AnalyticsStore: ObservableObject {
                 startedAt: startedAt,
                 durationSeconds: applications.values.reduce(0, +),
                 applicationDurations: applications,
+                applicationBundleIdentifiers: bundleIdentifiers[startedAt, default: [:]],
                 assignment: timeAssignments[identifier]
             )
         }
@@ -705,6 +723,7 @@ private final class AnalyticsStore: ObservableObject {
                 startedAt: entry.startedAt,
                 durationSeconds: entry.durationSeconds,
                 applicationDurations: entry.applicationDurations,
+                applicationBundleIdentifiers: entry.applicationBundleIdentifiers,
                 assignment: entry.assignment,
                 dictations: dictations,
                 notes: notes,
@@ -1565,6 +1584,7 @@ private struct DashboardView: View {
                     localDataPanel.frame(width: 330)
                 }
                 activityCapturePanel
+                applicationIconPanel
                 testPanel.frame(maxWidth: 520, alignment: .leading)
             }
             .padding(28)
@@ -2130,6 +2150,42 @@ private struct DashboardView: View {
                 Label("Stored only in your local Oratype data folder", systemImage: "lock.fill")
                     .font(.system(size: 11, weight: .medium))
                     .foregroundStyle(.green)
+            }
+        }
+    }
+
+    private var applicationIconPanel: some View {
+        DashboardPanel(title: "App identity and icons", subtitle: "Recognized locally from installed Mac applications") {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "app.badge.checkmark")
+                    .font(.system(size: 18, weight: .semibold))
+                    .foregroundStyle(.teal)
+                    .frame(width: 34, height: 34)
+                    .background(Color.teal.opacity(0.12), in: Circle())
+
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("\(ApplicationIconCatalog.supportedApplicationCount) common Mac app identities")
+                        .font(.system(size: 12, weight: .semibold))
+                    Text("Oratype matches bundle IDs and familiar names, then reads the icon directly from the app already installed on this Mac. Chrome and Brave web apps such as Gmail, Drive, Docs, Sheets, and Slides are included when installed.")
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+
+            Divider()
+
+            HStack {
+                Label("No remote logo downloads", systemImage: "lock.fill")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(.green)
+                Spacer()
+                Button {
+                    NSWorkspace.shared.open(URL(fileURLWithPath: "/Applications", isDirectory: true))
+                } label: {
+                    Label("Open Applications", systemImage: "folder")
+                }
+                .buttonStyle(.bordered)
             }
         }
     }
@@ -2926,6 +2982,219 @@ private struct AppBrandMark: View {
     }
 }
 
+private struct LocalApplicationBundle {
+    let url: URL
+    let bundleIdentifier: String?
+    let normalizedName: String
+}
+
+private struct RecognizedApplication {
+    let aliases: [String]
+    let bundleIdentifiers: [String]
+    let bundleNames: [String]
+    let fallbackSymbol: String
+}
+
+private enum ApplicationIconCatalog {
+    // This catalog contains common Mac developer, browser, communication, and
+    // research apps. It is only used to locate an app the user already has.
+    private static let entries: [RecognizedApplication] = [
+        RecognizedApplication(aliases: ["oratype", "dictation control", "whisper dictation"], bundleIdentifiers: ["com.sz.dictationcontrol", "com.sz.whisperdictation"], bundleNames: ["Oratype Dashboard.app", "Oratype.app"], fallbackSymbol: "waveform"),
+        RecognizedApplication(aliases: ["finder"], bundleIdentifiers: ["com.apple.finder"], bundleNames: ["Finder.app"], fallbackSymbol: "folder.fill"),
+        RecognizedApplication(aliases: ["safari"], bundleIdentifiers: ["com.apple.Safari"], bundleNames: ["Safari.app"], fallbackSymbol: "safari.fill"),
+        RecognizedApplication(aliases: ["google chrome", "chrome"], bundleIdentifiers: ["com.google.Chrome"], bundleNames: ["Google Chrome.app"], fallbackSymbol: "globe"),
+        RecognizedApplication(aliases: ["brave browser", "brave"], bundleIdentifiers: ["com.brave.Browser"], bundleNames: ["Brave Browser.app"], fallbackSymbol: "shield.fill"),
+        RecognizedApplication(aliases: ["arc"], bundleIdentifiers: ["company.thebrowser.Browser"], bundleNames: ["Arc.app"], fallbackSymbol: "arcade.stick"),
+        RecognizedApplication(aliases: ["firefox"], bundleIdentifiers: ["org.mozilla.firefox"], bundleNames: ["Firefox.app"], fallbackSymbol: "flame.fill"),
+        RecognizedApplication(aliases: ["comet", "perplexity"], bundleIdentifiers: ["ai.perplexity.comet"], bundleNames: ["Comet.app"], fallbackSymbol: "circle.lefthalf.filled"),
+        RecognizedApplication(aliases: ["mail", "apple mail"], bundleIdentifiers: ["com.apple.mail"], bundleNames: ["Mail.app"], fallbackSymbol: "envelope.fill"),
+        RecognizedApplication(aliases: ["gmail", "google mail"], bundleIdentifiers: ["com.google.Chrome.app.fmgjjmmmlfnkbppncabfkddbjimcfncm"], bundleNames: ["Gmail.app"], fallbackSymbol: "envelope.fill"),
+        RecognizedApplication(aliases: ["google drive", "drive"], bundleIdentifiers: ["com.google.Chrome.app.aghbiahbpaijignceidepookljebhfak"], bundleNames: ["Google Drive.app"], fallbackSymbol: "externaldrive.fill"),
+        RecognizedApplication(aliases: ["google docs", "docs"], bundleIdentifiers: ["com.google.Chrome.app.mpnpojknpmmopombnjdcgaaiekajbnjb"], bundleNames: ["Docs.app"], fallbackSymbol: "doc.text.fill"),
+        RecognizedApplication(aliases: ["google sheets", "sheets"], bundleIdentifiers: ["com.google.Chrome.app.fhihpiojkbmbpdjeoajapmgkhlnakfjf"], bundleNames: ["Sheets.app"], fallbackSymbol: "tablecells.fill"),
+        RecognizedApplication(aliases: ["google slides", "slides"], bundleIdentifiers: ["com.google.Chrome.app.kefjledonklijopmnomlcbpllchaibag"], bundleNames: ["Slides.app"], fallbackSymbol: "rectangle.on.rectangle"),
+        RecognizedApplication(aliases: ["messages", "imessage"], bundleIdentifiers: ["com.apple.MobileSMS"], bundleNames: ["Messages.app"], fallbackSymbol: "message.fill"),
+        RecognizedApplication(aliases: ["slack"], bundleIdentifiers: ["com.tinyspeck.slackmacgap"], bundleNames: ["Slack.app"], fallbackSymbol: "number"),
+        RecognizedApplication(aliases: ["discord"], bundleIdentifiers: ["com.hnc.Discord"], bundleNames: ["Discord.app"], fallbackSymbol: "bubble.left.and.bubble.right.fill"),
+        RecognizedApplication(aliases: ["notion"], bundleIdentifiers: ["notion.id"], bundleNames: ["Notion.app"], fallbackSymbol: "note.text"),
+        RecognizedApplication(aliases: ["obsidian"], bundleIdentifiers: ["md.obsidian"], bundleNames: ["Obsidian.app"], fallbackSymbol: "diamond.fill"),
+        RecognizedApplication(aliases: ["chatgpt", "openai", "codex", "chatgpt classic"], bundleIdentifiers: ["com.openai.codex", "com.openai.chat"], bundleNames: ["ChatGPT.app", "ChatGPT Classic.app"], fallbackSymbol: "sparkles"),
+        RecognizedApplication(aliases: ["claude", "claude code"], bundleIdentifiers: ["com.anthropic.claudefordesktop"], bundleNames: ["Claude.app"], fallbackSymbol: "sun.max.fill"),
+        RecognizedApplication(aliases: ["xcode"], bundleIdentifiers: ["com.apple.dt.Xcode"], bundleNames: ["Xcode.app"], fallbackSymbol: "hammer.fill"),
+        RecognizedApplication(aliases: ["visual studio code", "vs code", "vscode"], bundleIdentifiers: ["com.microsoft.VSCode"], bundleNames: ["Visual Studio Code.app"], fallbackSymbol: "chevron.left.forwardslash.chevron.right"),
+        RecognizedApplication(aliases: ["visual studio code insiders", "vscode insiders"], bundleIdentifiers: ["com.microsoft.VSCodeInsiders"], bundleNames: ["Visual Studio Code - Insiders.app"], fallbackSymbol: "chevron.left.forwardslash.chevron.right"),
+        RecognizedApplication(aliases: ["cursor"], bundleIdentifiers: ["com.todesktop.230313mzl4w4u92"], bundleNames: ["Cursor.app"], fallbackSymbol: "cursorarrow.rays"),
+        RecognizedApplication(aliases: ["pycharm"], bundleIdentifiers: ["com.jetbrains.pycharm"], bundleNames: ["PyCharm.app"], fallbackSymbol: "chevron.left.forwardslash.chevron.right"),
+        RecognizedApplication(aliases: ["intellij idea", "intellij"], bundleIdentifiers: ["com.jetbrains.intellij"], bundleNames: ["IntelliJ IDEA.app"], fallbackSymbol: "chevron.left.forwardslash.chevron.right"),
+        RecognizedApplication(aliases: ["webstorm"], bundleIdentifiers: ["com.jetbrains.WebStorm"], bundleNames: ["WebStorm.app"], fallbackSymbol: "chevron.left.forwardslash.chevron.right"),
+        RecognizedApplication(aliases: ["zed"], bundleIdentifiers: ["dev.zed.Zed"], bundleNames: ["Zed.app"], fallbackSymbol: "text.cursor"),
+        RecognizedApplication(aliases: ["terminal", "terminal app"], bundleIdentifiers: ["com.apple.Terminal"], bundleNames: ["Terminal.app"], fallbackSymbol: "terminal.fill"),
+        RecognizedApplication(aliases: ["iterm", "iterm2"], bundleIdentifiers: ["com.googlecode.iterm2"], bundleNames: ["iTerm.app", "iTerm2.app"], fallbackSymbol: "terminal.fill"),
+        RecognizedApplication(aliases: ["warp"], bundleIdentifiers: ["dev.warp.Warp-Stable"], bundleNames: ["Warp.app"], fallbackSymbol: "terminal.fill"),
+        RecognizedApplication(aliases: ["ghostty"], bundleIdentifiers: ["com.mitchellh.ghostty"], bundleNames: ["Ghostty.app"], fallbackSymbol: "terminal.fill"),
+        RecognizedApplication(aliases: ["wezterm"], bundleIdentifiers: ["com.github.wez.wezterm"], bundleNames: ["WezTerm.app"], fallbackSymbol: "terminal.fill"),
+        RecognizedApplication(aliases: ["github desktop"], bundleIdentifiers: ["com.github.GitHubClient"], bundleNames: ["GitHub Desktop.app"], fallbackSymbol: "chevron.left.forwardslash.chevron.right"),
+        RecognizedApplication(aliases: ["gitkraken"], bundleIdentifiers: ["com.axosoft.gitkraken"], bundleNames: ["GitKraken.app"], fallbackSymbol: "arrow.triangle.branch"),
+        RecognizedApplication(aliases: ["sourcetree"], bundleIdentifiers: ["com.torusknot.SourceTreeNotMAS"], bundleNames: ["Sourcetree.app"], fallbackSymbol: "arrow.triangle.branch"),
+        RecognizedApplication(aliases: ["tower"], bundleIdentifiers: ["com.fournova.Tower3"], bundleNames: ["Tower.app"], fallbackSymbol: "arrow.triangle.branch"),
+        RecognizedApplication(aliases: ["postman"], bundleIdentifiers: ["com.postmanlabs.mac"], bundleNames: ["Postman.app"], fallbackSymbol: "paperplane.fill"),
+        RecognizedApplication(aliases: ["insomnia"], bundleIdentifiers: ["com.konghq.insomnia"], bundleNames: ["Insomnia.app"], fallbackSymbol: "paperplane.fill"),
+        RecognizedApplication(aliases: ["docker", "docker desktop"], bundleIdentifiers: ["com.docker.docker"], bundleNames: ["Docker.app"], fallbackSymbol: "shippingbox.fill"),
+        RecognizedApplication(aliases: ["tableplus"], bundleIdentifiers: ["com.tinyapp.TablePlus"], bundleNames: ["TablePlus.app"], fallbackSymbol: "cylinder.fill"),
+        RecognizedApplication(aliases: ["dbeaver", "dbeaver ultimate"], bundleIdentifiers: ["org.jkiss.dbeaver.core.product", "com.dbeaver.product.ultimate"], bundleNames: ["DBeaver.app", "DBeaverUltimate.app"], fallbackSymbol: "cylinder.fill"),
+        RecognizedApplication(aliases: ["figma"], bundleIdentifiers: ["com.figma.Desktop"], bundleNames: ["Figma.app"], fallbackSymbol: "square.grid.2x2.fill"),
+        RecognizedApplication(aliases: ["raycast"], bundleIdentifiers: ["com.raycast.macos"], bundleNames: ["Raycast.app"], fallbackSymbol: "command"),
+        RecognizedApplication(aliases: ["1password"], bundleIdentifiers: ["com.1password.1password"], bundleNames: ["1Password.app"], fallbackSymbol: "key.fill"),
+        RecognizedApplication(aliases: ["linear"], bundleIdentifiers: ["com.linear"], bundleNames: ["Linear.app"], fallbackSymbol: "line.3.horizontal"),
+        RecognizedApplication(aliases: ["jira"], bundleIdentifiers: ["com.atlassian.Jira"], bundleNames: ["Jira.app"], fallbackSymbol: "checklist"),
+        RecognizedApplication(aliases: ["calendar"], bundleIdentifiers: ["com.apple.iCal"], bundleNames: ["Calendar.app"], fallbackSymbol: "calendar"),
+        RecognizedApplication(aliases: ["notes", "apple notes"], bundleIdentifiers: ["com.apple.Notes"], bundleNames: ["Notes.app"], fallbackSymbol: "note.text"),
+        RecognizedApplication(aliases: ["microsoft teams", "teams"], bundleIdentifiers: ["com.microsoft.teams"], bundleNames: ["Microsoft Teams.app"], fallbackSymbol: "person.3.fill"),
+        RecognizedApplication(aliases: ["zoom"], bundleIdentifiers: ["us.zoom.xos"], bundleNames: ["zoom.us.app"], fallbackSymbol: "video.fill")
+    ]
+
+    private static let applicationRoots: [URL] = [
+        URL(fileURLWithPath: "/Applications", isDirectory: true),
+        URL(fileURLWithPath: "/System/Applications", isDirectory: true),
+        URL(fileURLWithPath: "/System/Library/CoreServices", isDirectory: true),
+        URL(fileURLWithPath: NSHomeDirectory()).appendingPathComponent("Applications", isDirectory: true)
+    ]
+
+    private static let localApplications: [LocalApplicationBundle] = {
+        let fileManager = FileManager.default
+        var results: [LocalApplicationBundle] = []
+        var seenPaths = Set<String>()
+
+        for root in applicationRoots where fileManager.fileExists(atPath: root.path) {
+            guard let enumerator = fileManager.enumerator(
+                at: root,
+                includingPropertiesForKeys: [.isDirectoryKey],
+                options: [.skipsHiddenFiles, .skipsPackageDescendants]
+            ) else {
+                continue
+            }
+
+            while let url = enumerator.nextObject() as? URL {
+                let depth = url.pathComponents.count - root.pathComponents.count
+                if depth > 2 {
+                    enumerator.skipDescendants()
+                    continue
+                }
+                guard url.pathExtension.caseInsensitiveCompare("app") == .orderedSame else {
+                    continue
+                }
+                enumerator.skipDescendants()
+                guard seenPaths.insert(url.path).inserted else { continue }
+                results.append(
+                    LocalApplicationBundle(
+                        url: url,
+                        bundleIdentifier: Bundle(url: url)?.bundleIdentifier,
+                        normalizedName: normalizedKey(for: url.deletingPathExtension().lastPathComponent)
+                    )
+                )
+            }
+        }
+
+        return results
+    }()
+
+    static func fallbackSymbol(
+        bundleIdentifier: String?,
+        applicationName: String?,
+        defaultSymbol: String
+    ) -> String {
+        matchedEntry(bundleIdentifier: bundleIdentifier, applicationName: applicationName)?.fallbackSymbol ?? defaultSymbol
+    }
+
+    static var supportedApplicationCount: Int {
+        entries.count
+    }
+
+    static func applicationImage(bundleIdentifier: String?, applicationName: String?) -> NSImage? {
+        let entry = matchedEntry(bundleIdentifier: bundleIdentifier, applicationName: applicationName)
+        let identifiers = [bundleIdentifier]
+            .compactMap { $0 }
+            + (entry?.bundleIdentifiers ?? [])
+
+        for identifier in identifiers {
+            if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: identifier) {
+                return NSWorkspace.shared.icon(forFile: url.path)
+            }
+        }
+
+        if let application = localApplication(
+            bundleIdentifier: bundleIdentifier,
+            applicationName: applicationName,
+            entry: entry
+        ) {
+            return NSWorkspace.shared.icon(forFile: application.url.path)
+        }
+
+        guard let applicationName else { return nil }
+        let name = normalizedKey(for: applicationName)
+        return NSWorkspace.shared.runningApplications.first {
+            normalizedKey(for: $0.localizedName ?? "") == name
+        }?.icon
+    }
+
+    private static func matchedEntry(
+        bundleIdentifier: String?,
+        applicationName: String?
+    ) -> RecognizedApplication? {
+        if let bundleIdentifier,
+           let entry = entries.first(where: { $0.bundleIdentifiers.contains(bundleIdentifier) }) {
+            return entry
+        }
+        guard let applicationName else { return nil }
+        let name = normalizedKey(for: applicationName)
+        return entries.first { entry in
+            entry.aliases.contains { alias in
+                let normalizedAlias = normalizedKey(for: alias)
+                return name == normalizedAlias
+                    || name.hasPrefix("\(normalizedAlias) ")
+                    || name.hasSuffix(" \(normalizedAlias)")
+                    || name.contains(" \(normalizedAlias) ")
+            }
+        }
+    }
+
+    private static func localApplication(
+        bundleIdentifier: String?,
+        applicationName: String?,
+        entry: RecognizedApplication?
+    ) -> LocalApplicationBundle? {
+        let identifiers = [bundleIdentifier]
+            .compactMap { $0 }
+            + (entry?.bundleIdentifiers ?? [])
+        if let application = localApplications.first(where: { application in
+            guard let identifier = application.bundleIdentifier else { return false }
+            return identifiers.contains(identifier)
+        }) {
+            return application
+        }
+
+        let bundleNames = (entry?.bundleNames ?? []).map {
+            normalizedKey(for: URL(fileURLWithPath: $0).deletingPathExtension().lastPathComponent)
+        }
+        let applicationNameKey = applicationName.map(normalizedKey(for:))
+        return localApplications.first { application in
+            bundleNames.contains(application.normalizedName)
+                || applicationNameKey == application.normalizedName
+        }
+    }
+
+    private static func normalizedKey(for value: String) -> String {
+        let sanitized = value
+            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: .current)
+            .lowercased()
+            .replacingOccurrences(of: ".app", with: " ")
+        return sanitized
+            .components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+    }
+}
+
 private struct ApplicationIcon: View {
     let bundleIdentifier: String?
     let applicationName: String?
@@ -2957,7 +3226,7 @@ private struct ApplicationIcon: View {
                     .scaledToFit()
                     .padding(3)
             } else {
-                Image(systemName: fallbackSymbol)
+                Image(systemName: resolvedFallbackSymbol)
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(tint)
             }
@@ -2968,15 +3237,22 @@ private struct ApplicationIcon: View {
 
     private var isDictationControl: Bool {
         bundleIdentifier == DictationHistoryEntry.dashboardBundleIdentifier
+            || bundleIdentifier == "com.sz.whisperdictation"
     }
 
     private var applicationImage: NSImage? {
-        if let bundleIdentifier,
-           let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) {
-            return NSWorkspace.shared.icon(forFile: url.path)
-        }
-        guard let applicationName else { return nil }
-        return NSWorkspace.shared.runningApplications.first(where: { $0.localizedName == applicationName })?.icon
+        ApplicationIconCatalog.applicationImage(
+            bundleIdentifier: bundleIdentifier,
+            applicationName: applicationName
+        )
+    }
+
+    private var resolvedFallbackSymbol: String {
+        ApplicationIconCatalog.fallbackSymbol(
+            bundleIdentifier: bundleIdentifier,
+            applicationName: applicationName,
+            defaultSymbol: fallbackSymbol
+        )
     }
 }
 
@@ -3230,7 +3506,7 @@ private struct TimesheetRow: View {
                 .frame(width: 78, alignment: .leading)
 
             ApplicationIcon(
-                bundleIdentifier: nil,
+                bundleIdentifier: entry.primaryApplicationBundleIdentifier,
                 applicationName: entry.primaryApplication,
                 fallbackSymbol: "app.fill",
                 tint: .teal
@@ -3292,7 +3568,7 @@ private struct WorkdayTimelineRow: View {
                 .frame(width: 80, alignment: .leading)
 
                 ApplicationIcon(
-                    bundleIdentifier: nil,
+                    bundleIdentifier: entry.primaryApplicationBundleIdentifier,
                     applicationName: entry.primaryApplication,
                     fallbackSymbol: "app.fill",
                     tint: .teal
@@ -3368,7 +3644,7 @@ private struct WorkdayNeedsContextRow: View {
                 .foregroundStyle(.secondary)
                 .frame(width: 54, alignment: .leading)
             ApplicationIcon(
-                bundleIdentifier: nil,
+                bundleIdentifier: entry.primaryApplicationBundleIdentifier,
                 applicationName: entry.primaryApplication,
                 fallbackSymbol: "app.fill",
                 tint: .orange
@@ -3394,6 +3670,13 @@ private struct UnassignedTimeRow: View {
                 .font(.system(size: 11, weight: .medium, design: .monospaced))
                 .foregroundStyle(.secondary)
                 .frame(width: 54, alignment: .leading)
+            ApplicationIcon(
+                bundleIdentifier: entry.primaryApplicationBundleIdentifier,
+                applicationName: entry.primaryApplication,
+                fallbackSymbol: "app.fill",
+                tint: .orange
+            )
+            .frame(width: 22, height: 22)
             Text(entry.primaryApplication)
                 .font(.system(size: 12, weight: .medium))
                 .lineLimit(1)
